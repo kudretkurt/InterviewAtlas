@@ -1,0 +1,107 @@
+﻿@page "/units/{UnitId:guid}/edit"
+@using InterviewAtlas.Application.ClientUnits
+@using InterviewAtlas.Domain.Enums
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Edit Client Unit</h1>
+
+@if (Unit is null)
+{
+    <p>Loading...</p>
+    return;
+}
+
+<div class="mb-3">
+    <label class="form-label">Name</label>
+    <input class="form-control" @bind="Name" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Unit Type</label>
+    <select class="form-select" @bind="UnitType">
+        <option value="">(none)</option>
+        @foreach (var v in Enum.GetValues<UnitType>())
+        {
+            <option value="@v">@v</option>
+        }
+    </select>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Description</label>
+    <textarea class="form-control" @bind="Description"></textarea>
+</div>
+
+<button class="btn btn-primary" @onclick="SaveAsync" disabled="@IsBusy">Save</button>
+<button class="btn btn-link" @onclick="Cancel">Cancel</button>
+
+@if (!string.IsNullOrWhiteSpace(Error))
+{
+    <div class="alert alert-danger mt-3">@Error</div>
+}
+
+@code {
+    [Parameter] public Guid UnitId { get; set; }
+
+    private ClientUnitListItemDto? Unit;
+
+    private string Name { get; set; } = "";
+    private UnitType? UnitType { get; set; }
+    private string? Description { get; set; }
+
+    private bool IsBusy;
+    private string? Error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Unit = await Api.GetUnitAsync(UnitId);
+        if (Unit is not null)
+        {
+            Name = Unit.Name;
+            UnitType = Unit.UnitType;
+            Description = Unit.Description;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        Error = null;
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var ok = await Api.UpdateUnitAsync(UnitId, new UpdateClientUnitRequest(Name, UnitType, Description));
+            if (!ok)
+            {
+                Error = "Update failed (need Admin).";
+                return;
+            }
+
+            // back to client detail
+            var updated = await Api.GetUnitAsync(UnitId);
+            if (updated is not null)
+                Nav.NavigateTo($"/clients/{updated.ClientId}");
+            else
+                Nav.NavigateTo("/clients");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        if (Unit is not null)
+            Nav.NavigateTo($"/clients/{Unit.ClientId}");
+        else
+            Nav.NavigateTo("/clients");
+    }
+}

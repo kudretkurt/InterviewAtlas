@@ -1,0 +1,37 @@
+﻿using InterviewAtlas.Application.Clients;
+using InterviewAtlas.Application.ClientUnits;
+using InterviewAtlas.Application.InterviewLogs;
+using InterviewAtlas.Infrastructure.Data;
+using InterviewAtlas.Infrastructure.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace InterviewAtlas.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Connection string 'Default' not found.");
+
+        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+
+        services
+            .AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+            })
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<AppDbContext>();
+
+        services
+            .AddScoped<IClientService, ClientService>()
+            .AddScoped<IClientUnitService, ClientUnitService>()
+            .AddScoped<IInterviewLogService, InterviewLogService>();
+
+        return services;
+    }
+}

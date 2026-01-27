@@ -1,0 +1,55 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{9291826C-8B87-49DA-BC02-7E43B494AE12}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InterviewAtlas.Domain", "src\InterviewAtlas.Domain\InterviewAtlas.Domain.csproj", "{CCB0AE5A-B908-4CE0-9A3B-0C0DBA48D279}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InterviewAtlas.Application", "src\InterviewAtlas.Application\InterviewAtlas.Application.csproj", "{7AA3B660-9317-48E7-A77F-F0449C4C6304}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InterviewAtlas.Infrastructure", "src\InterviewAtlas.Infrastructure\InterviewAtlas.Infrastructure.csproj", "{E62E1126-06D0-46E3-8CE2-62F4FC5E3409}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InterviewAtlas.API", "src\InterviewAtlas.API\InterviewAtlas.API.csproj", "{7A903341-76EF-4CC2-8CA7-E36CE6D3183D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InterviewAtlas.Web", "src\InterviewAtlas.Web\InterviewAtlas.Web.csproj", "{847299C1-A23F-4B5B-BAD5-76FF0F90D082}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CCB0AE5A-B908-4CE0-9A3B-0C0DBA48D279}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CCB0AE5A-B908-4CE0-9A3B-0C0DBA48D279}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CCB0AE5A-B908-4CE0-9A3B-0C0DBA48D279}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CCB0AE5A-B908-4CE0-9A3B-0C0DBA48D279}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7AA3B660-9317-48E7-A77F-F0449C4C6304}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7AA3B660-9317-48E7-A77F-F0449C4C6304}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7AA3B660-9317-48E7-A77F-F0449C4C6304}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7AA3B660-9317-48E7-A77F-F0449C4C6304}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E62E1126-06D0-46E3-8CE2-62F4FC5E3409}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E62E1126-06D0-46E3-8CE2-62F4FC5E3409}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E62E1126-06D0-46E3-8CE2-62F4FC5E3409}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E62E1126-06D0-46E3-8CE2-62F4FC5E3409}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7A903341-76EF-4CC2-8CA7-E36CE6D3183D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7A903341-76EF-4CC2-8CA7-E36CE6D3183D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7A903341-76EF-4CC2-8CA7-E36CE6D3183D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7A903341-76EF-4CC2-8CA7-E36CE6D3183D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{847299C1-A23F-4B5B-BAD5-76FF0F90D082}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{847299C1-A23F-4B5B-BAD5-76FF0F90D082}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{847299C1-A23F-4B5B-BAD5-76FF0F90D082}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{847299C1-A23F-4B5B-BAD5-76FF0F90D082}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{CCB0AE5A-B908-4CE0-9A3B-0C0DBA48D279} = {9291826C-8B87-49DA-BC02-7E43B494AE12}
+		{7AA3B660-9317-48E7-A77F-F0449C4C6304} = {9291826C-8B87-49DA-BC02-7E43B494AE12}
+		{E62E1126-06D0-46E3-8CE2-62F4FC5E3409} = {9291826C-8B87-49DA-BC02-7E43B494AE12}
+		{7A903341-76EF-4CC2-8CA7-E36CE6D3183D} = {9291826C-8B87-49DA-BC02-7E43B494AE12}
+		{847299C1-A23F-4B5B-BAD5-76FF0F90D082} = {9291826C-8B87-49DA-BC02-7E43B494AE12}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,49 @@
+# Build outputs
+bin/
+obj/
+TestResults/
+artifacts/
+
+# NuGet
+*.nupkg
+*.snupkg
+/packages/
+**/packages/
+.nuget/
+
+# Rider / IntelliJ
+.idea/
+*.sln.iml
+*.DotSettings.user
+riderModule.iml
+**/*.iml
+
+# ReSharper
+/_ReSharper.Caches/
+**/_ReSharper.Caches/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# MSBuild / VS Code
+*.rsuser
+.vscode/
+
+# Dotnet tools
+.dotnet/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+
+# Coverage
+coverage/
+coverage.*

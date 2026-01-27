@@ -1,0 +1,205 @@
+﻿@page "/clients/{ClientId:guid}"
+@using InterviewAtlas.Application.Clients
+@using InterviewAtlas.Application.ClientUnits
+@using InterviewAtlas.Application.InterviewLogs
+@using InterviewAtlas.Domain.Enums
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Client</h1>
+
+@if (Client is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>@Client.Name</h2>
+        <button class="btn btn-outline-secondary" @onclick="OpenEditClient">Edit</button>
+    </div>
+
+    <p>@Client.Description</p>
+
+    <h3>Client Units</h3>
+
+    <div class="border rounded p-3 mb-3">
+        <h4>Create Unit</h4>
+        <div class="mb-2">
+            <label class="form-label">Name</label>
+            <input class="form-control" @bind="NewUnitName" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Unit Type</label>
+            <select class="form-select" @bind="NewUnitType">
+                <option value="">(none)</option>
+                @foreach (var v in Enum.GetValues<UnitType>())
+                {
+                    <option value="@v">@v</option>
+                }
+            </select>
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" @bind="NewUnitDescription"></textarea>
+        </div>
+
+        <button class="btn btn-primary" @onclick="CreateUnitAsync" disabled="@IsCreatingUnit">Create</button>
+        @if (!string.IsNullOrWhiteSpace(UnitError))
+        {
+            <div class="alert alert-danger mt-2">@UnitError</div>
+        }
+    </div>
+
+    @if (Units is null)
+    {
+        <p>Loading units...</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Type</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var u in Units)
+            {
+                <tr>
+                    <td>@u.Name</td>
+                    <td>@u.UnitType</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUnit(u.Id)">Edit</button>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+
+    <div class="mt-3">
+        <button class="btn btn-primary" @onclick="OpenCreateLog">Create Interview Log</button>
+    </div>
+
+    <h3 class="mt-4">Recent interview logs</h3>
+    @if (RecentLogs is null)
+    {
+        <p>Loading...</p>
+    }
+    else if (RecentLogs.Items.Count == 0)
+    {
+        <p>No logs yet.</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>Date</th>
+                <th>Level</th>
+                <th>Outcome</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var l in RecentLogs.Items)
+            {
+                <tr>
+                    <td>@l.InterviewDate.ToShortDateString()</td>
+                    <td>@l.CandidateLevel</td>
+                    <td>@l.Outcome</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenLog(l.Id)">Open</button>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    [Parameter] public Guid ClientId { get; set; }
+
+    private ClientDetailDto? Client { get; set; }
+    private IReadOnlyList<ClientUnitListItemDto>? Units { get; set; }
+    private InterviewAtlas.Application.Common.PagedResult<InterviewLogSearchItemDto>? RecentLogs { get; set; }
+
+    private string NewUnitName { get; set; } = "";
+    private UnitType? NewUnitType { get; set; }
+    private string? NewUnitDescription { get; set; }
+    private bool IsCreatingUnit;
+    private string? UnitError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Client = await Api.GetClientAsync(ClientId);
+        Units = await Api.GetUnitsAsync(ClientId);
+        RecentLogs = await Api.SearchInterviewLogsAsync(new InterviewLogSearchRequest(
+            ClientId,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            10));
+    }
+
+    private void OpenCreateLog()
+    {
+        Nav.NavigateTo($"/interview-logs/create?clientId={ClientId}");
+    }
+
+    private void OpenEditClient()
+    {
+        Nav.NavigateTo($"/clients/{ClientId}/edit");
+    }
+
+    private void EditUnit(Guid unitId)
+    {
+        Nav.NavigateTo($"/units/{unitId}/edit");
+    }
+
+    private void OpenLog(Guid id)
+    {
+        Nav.NavigateTo($"/interview-logs/{id}");
+    }
+
+    private async Task CreateUnitAsync()
+    {
+        UnitError = null;
+        if (string.IsNullOrWhiteSpace(NewUnitName))
+        {
+            UnitError = "Name is required.";
+            return;
+        }
+
+        IsCreatingUnit = true;
+        try
+        {
+            var id = await Api.CreateUnitAsync(ClientId, new CreateClientUnitRequest(NewUnitName, NewUnitType, NewUnitDescription));
+            if (id is null)
+            {
+                UnitError = "Create failed (need Admin).";
+                return;
+            }
+
+            NewUnitName = "";
+            NewUnitType = null;
+            NewUnitDescription = null;
+
+            Units = await Api.GetUnitsAsync(ClientId);
+        }
+        finally
+        {
+            IsCreatingUnit = false;
+        }
+    }
+}

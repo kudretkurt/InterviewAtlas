@@ -1,0 +1,59 @@
+﻿@page "/clients"
+@using InterviewAtlas.Application.Clients
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Clients</h1>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="OpenCreate">Create Client</button>
+</div>
+
+@if (ClientsList is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Industry</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var c in ClientsList)
+        {
+            <tr>
+                <td>@c.Name</td>
+                <td>@c.Industry</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenClient(c.Id)">Open</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<ClientListItemDto>? ClientsList;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClientsList = await Api.GetClientsAsync();
+    }
+
+    private void OpenClient(Guid id)
+    {
+        Nav.NavigateTo($"/clients/{id}");
+    }
+
+    private void OpenCreate()
+    {
+        Nav.NavigateTo("/clients/create");
+    }
+}

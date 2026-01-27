@@ -1,0 +1,100 @@
+﻿@page "/interview-logs/{Id:guid}"
+@using InterviewAtlas.Application.InterviewLogs
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Interview Log</h1>
+
+@if (Log is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="d-flex gap-2 mb-3">
+        <button class="btn btn-outline-secondary" @onclick="OpenEdit">Edit</button>
+        <button class="btn btn-outline-danger" @onclick="DeleteAsync" disabled="@IsBusy">Delete</button>
+    </div>
+
+    <p><b>Date:</b> @Log.InterviewDate.ToShortDateString()</p>
+    <p><b>Level:</b> @Log.CandidateLevel</p>
+    <p><b>Outcome:</b> @Log.Outcome</p>
+
+    <h3>Questions</h3>
+    <ul>
+        @foreach (var q in Log.Questions)
+        {
+            <li>
+                <b>@q.Category</b> — @q.QuestionText
+                @if (!string.IsNullOrWhiteSpace(q.Notes))
+                {
+                    <div class="text-muted">@q.Notes</div>
+                }
+            </li>
+        }
+    </ul>
+
+    @if (!string.IsNullOrWhiteSpace(Log.ReactionNotes))
+    {
+        <h3>Reaction</h3>
+        <p>@Log.ReactionNotes</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Log.OverallNotes))
+    {
+        <h3>Overall</h3>
+        <p>@Log.OverallNotes</p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="alert alert-danger mt-3">@Error</div>
+    }
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private InterviewLogDetailDto? Log;
+    private bool IsBusy;
+    private string? Error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Error = null;
+        Log = await Api.GetInterviewLogAsync(Id);
+    }
+
+    private void OpenEdit()
+    {
+        Nav.NavigateTo($"/interview-logs/{Id}/edit");
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        Error = null;
+
+        try
+        {
+            var ok = await Api.DeleteInterviewLogAsync(Id);
+            if (!ok)
+            {
+                Error = "Delete failed (not owner/Admin?).";
+                return;
+            }
+
+            // back to client page if possible
+            if (Log is not null)
+                Nav.NavigateTo($"/clients/{Log.ClientId}");
+            else
+                Nav.NavigateTo("/search");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}

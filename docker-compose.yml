@@ -1,0 +1,51 @@
+﻿services:
+  db:
+    image: postgres:16-alpine
+    container_name: interviewatlas-db
+    environment:
+      POSTGRES_DB: InterviewAtlas
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - interviewatlas_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d InterviewAtlas"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: src/InterviewAtlas.API/Dockerfile
+    container_name: interviewatlas-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Host=db;Port=5432;Database=InterviewAtlas;Username=postgres;Password=postgres
+      Seed__AdminEmail: admin@local
+      Seed__AdminPassword: Admin123$
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5200:8080"
+
+  web:
+    build:
+      context: .
+      dockerfile: src/InterviewAtlas.Web/Dockerfile
+    container_name: interviewatlas-web
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      Api__BaseUrl: http://api:8080
+    depends_on:
+      - api
+    ports:
+      - "5280:8080"
+
+volumes:
+  interviewatlas_db:

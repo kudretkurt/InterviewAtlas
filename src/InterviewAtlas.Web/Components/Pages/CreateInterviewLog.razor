@@ -1,0 +1,230 @@
+﻿@page "/interview-logs/create"
+@using InterviewAtlas.Application.Clients
+@using InterviewAtlas.Application.ClientUnits
+@using InterviewAtlas.Application.InterviewLogs
+@using InterviewAtlas.Domain.Enums
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Create Interview Log</h1>
+
+@if (Clients is null)
+{
+    <p>Loading...</p>
+    return;
+}
+
+<div class="mb-3">
+    <label class="form-label">Client</label>
+    <select class="form-select" @bind="SelectedClientId" @bind:after="OnClientChangedAfterBindAsync">
+        <option value="">-- Select --</option>
+        @foreach (var c in Clients)
+        {
+            <option value="@c.Id">@c.Name</option>
+        }
+    </select>
+</div>
+
+@if (SelectedClientId is not null)
+{
+    <div class="mb-3">
+        <label class="form-label">Client Unit</label>
+        <select class="form-select" @bind="SelectedClientUnitId">
+            <option value="">(Unknown)</option>
+            @if (Units is not null)
+            {
+                @foreach (var u in Units)
+                {
+                    <option value="@u.Id">@u.Name</option>
+                }
+            }
+        </select>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Interview date</label>
+            <input class="form-control" type="date" @bind="InterviewDate" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Candidate level</label>
+            <select class="form-select" @bind="CandidateLevel">
+                @foreach (var v in Enum.GetValues<CandidateLevel>())
+                {
+                    <option value="@v">@v</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Outcome</label>
+            <select class="form-select" @bind="Outcome">
+                @foreach (var v in Enum.GetValues<InterviewOutcome>())
+                {
+                    <option value="@v">@v</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <h3>Questions</h3>
+    @foreach (var q in Questions)
+    {
+        <div class="border rounded p-3 mb-2">
+            <div class="mb-2">
+                <label class="form-label">Question</label>
+                <input class="form-control" @bind="q.QuestionText" />
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-2">
+                    <label class="form-label">Category</label>
+                    <select class="form-select" @bind="q.Category">
+                        @foreach (var v in Enum.GetValues<QuestionCategory>())
+                        {
+                            <option value="@v">@v</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label">Difficulty</label>
+                    <select class="form-select" @bind="q.Difficulty">
+                        <option value="">(none)</option>
+                        @foreach (var v in Enum.GetValues<QuestionDifficulty>())
+                        {
+                            <option value="@v">@v</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="form-label">Notes</label>
+                <textarea class="form-control" @bind="q.Notes"></textarea>
+            </div>
+        </div>
+    }
+
+    <button class="btn btn-outline-secondary" @onclick="AddQuestion">Add question</button>
+
+    <hr />
+
+    <div class="mb-3">
+        <label class="form-label">Reaction notes</label>
+        <textarea class="form-control" @bind="ReactionNotes"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Overall notes</label>
+        <textarea class="form-control" @bind="OverallNotes"></textarea>
+    </div>
+
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" @bind="IsAnonymous" />
+        <label class="form-check-label">Interviewer anonymous</label>
+    </div>
+
+    <button class="btn btn-primary" @onclick="SaveAsync" disabled="@IsBusy">Save</button>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="alert alert-danger mt-3">@Error</div>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] public Guid? ClientId { get; set; }
+
+    private IReadOnlyList<ClientListItemDto>? Clients;
+    private IReadOnlyList<ClientUnitListItemDto>? Units;
+
+    private Guid? SelectedClientId;
+    private Guid? SelectedClientUnitId;
+
+    private DateOnly InterviewDate = DateOnly.FromDateTime(DateTime.Today);
+    private CandidateLevel CandidateLevel = CandidateLevel.Mid;
+    private InterviewOutcome Outcome = InterviewOutcome.Unknown;
+    private string? ReactionNotes;
+    private string? OverallNotes;
+    private bool IsAnonymous = true;
+
+    private bool IsBusy;
+    private string? Error;
+
+    private sealed class EditableQuestion
+    {
+        public string QuestionText { get; set; } = "";
+        public QuestionCategory Category { get; set; } = QuestionCategory.Coding;
+        public QuestionDifficulty? Difficulty { get; set; }
+        public string? Notes { get; set; }
+    }
+
+    private List<EditableQuestion> Questions = new()
+    {
+        new EditableQuestion()
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Clients = await Api.GetClientsAsync();
+        SelectedClientId = ClientId;
+
+        if (SelectedClientId is not null)
+        {
+            Units = await Api.GetUnitsAsync(SelectedClientId.Value);
+        }
+    }
+
+    private async Task OnClientChangedAfterBindAsync()
+    {
+        if (SelectedClientId is null) return;
+        Units = await Api.GetUnitsAsync(SelectedClientId.Value);
+        SelectedClientUnitId = null;
+    }
+
+    private void AddQuestion()
+    {
+        Questions.Add(new EditableQuestion());
+    }
+
+    private async Task SaveAsync()
+    {
+        Error = null;
+        if (SelectedClientId is null)
+        {
+            Error = "Client is required.";
+            return;
+        }
+
+        var questions = Questions
+            .Where(q => !string.IsNullOrWhiteSpace(q.QuestionText))
+            .Select(q => new CreateInterviewQuestionRequest(q.QuestionText, q.Category, q.Difficulty, q.Notes))
+            .ToList();
+
+        var req = new CreateInterviewLogRequest(
+            SelectedClientId.Value,
+            SelectedClientUnitId,
+            InterviewDate.ToDateTime(TimeOnly.MinValue),
+            CandidateLevel,
+            Outcome,
+            ReactionNotes,
+            OverallNotes,
+            IsAnonymous,
+            questions);
+
+        IsBusy = true;
+        try
+        {
+            var id = await Api.CreateInterviewLogAsync(req);
+            if (id is null)
+            {
+                Error = "Save failed (are you logged in?).";
+                return;
+            }
+
+            Nav.NavigateTo($"/interview-logs/{id}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}

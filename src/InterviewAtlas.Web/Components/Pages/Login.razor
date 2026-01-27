@@ -1,0 +1,52 @@
+﻿@page "/login"
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Login</h1>
+
+<div class="mb-3">
+    <label class="form-label">Email</label>
+    <input class="form-control" @bind="Email" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Password</label>
+    <input class="form-control" type="password" @bind="Password" />
+</div>
+
+<button class="btn btn-primary" @onclick="OnLoginAsync" disabled="@IsBusy">Login</button>
+
+@if (!string.IsNullOrWhiteSpace(Error))
+{
+    <div class="alert alert-danger mt-3">@Error</div>
+}
+
+@code {
+    private string Email { get; set; } = "admin@local";
+    private string Password { get; set; } = "Admin123$";
+    private bool IsBusy { get; set; }
+    private string? Error { get; set; }
+
+    private async Task OnLoginAsync()
+    {
+        IsBusy = true;
+        Error = null;
+
+        try
+        {
+            var ok = await Api.LoginAsync(Email, Password);
+            if (!ok)
+            {
+                Error = "Login failed.";
+                return;
+            }
+
+            Nav.NavigateTo("/", forceLoad: true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}

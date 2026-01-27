@@ -1,0 +1,71 @@
+﻿@page "/clients/create"
+@using InterviewAtlas.Application.Clients
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Create Client</h1>
+
+<div class="mb-3">
+    <label class="form-label">Name</label>
+    <input class="form-control" @bind="Name" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Industry</label>
+    <input class="form-control" @bind="Industry" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Description</label>
+    <textarea class="form-control" @bind="Description"></textarea>
+</div>
+
+<button class="btn btn-primary" @onclick="SaveAsync" disabled="@IsBusy">Save</button>
+<button class="btn btn-link" @onclick="Cancel">Cancel</button>
+
+@if (!string.IsNullOrWhiteSpace(Error))
+{
+    <div class="alert alert-danger mt-3">@Error</div>
+}
+
+@code {
+    private string Name { get; set; } = "";
+    private string? Industry { get; set; }
+    private string? Description { get; set; }
+
+    private bool IsBusy;
+    private string? Error;
+
+    private async Task SaveAsync()
+    {
+        Error = null;
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var id = await Api.CreateClientAsync(new CreateClientRequest(Name, Industry, Description));
+            if (id is null)
+            {
+                Error = "Create failed (need Admin).";
+                return;
+            }
+
+            Nav.NavigateTo($"/clients/{id}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        Nav.NavigateTo("/clients");
+    }
+}

@@ -1,0 +1,116 @@
+﻿@page "/search"
+@using InterviewAtlas.Application.Clients
+@using InterviewAtlas.Application.InterviewLogs
+@using InterviewAtlas.Domain.Enums
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Search</h1>
+
+@if (Clients is null)
+{
+    <p>Loading...</p>
+    return;
+}
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label class="form-label">Client</label>
+        <select class="form-select" @bind="ClientId" @bind:after="OnClientChangedAsync">
+            <option value="">(any)</option>
+            @foreach (var c in Clients)
+            {
+                <option value="@c.Id">@c.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-4 mb-3">
+        <label class="form-label">Keyword</label>
+        <input class="form-control" @bind="Keyword" />
+    </div>
+
+    <div class="col-md-4 d-flex align-items-end mb-3">
+        <button class="btn btn-primary" @onclick="ReloadAsync">Search</button>
+    </div>
+</div>
+
+@if (Results is null)
+{
+    <p>No results.</p>
+}
+else
+{
+    <p>Total: @Results.TotalCount</p>
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>Date</th>
+            <th>Level</th>
+            <th>Outcome</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Results.Items)
+        {
+            <tr>
+                <td>@r.InterviewDate.ToShortDateString()</td>
+                <td>@r.CandidateLevel</td>
+                <td>@r.Outcome</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenLog(r.Id)">Open</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    [SupplyParameterFromQuery] public Guid? clientId { get; set; }
+    [SupplyParameterFromQuery] public string? keyword { get; set; }
+
+    private IReadOnlyList<ClientListItemDto>? Clients;
+
+    private Guid? ClientId;
+    private string? Keyword;
+
+    private InterviewAtlas.Application.Common.PagedResult<InterviewLogSearchItemDto>? Results;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Clients = await Api.GetClientsAsync();
+        ClientId = clientId;
+        Keyword = keyword;
+        await ReloadAsync();
+    }
+
+    private async Task OnClientChangedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private void OpenLog(Guid id)
+    {
+        Nav.NavigateTo($"/interview-logs/{id}");
+    }
+
+    private async Task ReloadAsync()
+    {
+        var req = new InterviewLogSearchRequest(
+            ClientId,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            Keyword,
+            1,
+            20);
+
+        Results = await Api.SearchInterviewLogsAsync(req);
+    }
+}

@@ -1,0 +1,92 @@
+﻿@page "/clients/{ClientId:guid}/edit"
+@using InterviewAtlas.Application.Clients
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<h1>Edit Client</h1>
+
+@if (Client is null)
+{
+    <p>Loading...</p>
+    return;
+}
+
+<div class="mb-3">
+    <label class="form-label">Name</label>
+    <input class="form-control" @bind="Name" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Industry</label>
+    <input class="form-control" @bind="Industry" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Description</label>
+    <textarea class="form-control" @bind="Description"></textarea>
+</div>
+
+<button class="btn btn-primary" @onclick="SaveAsync" disabled="@IsBusy">Save</button>
+<button class="btn btn-link" @onclick="Cancel">Cancel</button>
+
+@if (!string.IsNullOrWhiteSpace(Error))
+{
+    <div class="alert alert-danger mt-3">@Error</div>
+}
+
+@code {
+    [Parameter] public Guid ClientId { get; set; }
+
+    private ClientDetailDto? Client;
+
+    private string Name { get; set; } = "";
+    private string? Industry { get; set; }
+    private string? Description { get; set; }
+
+    private bool IsBusy;
+    private string? Error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Client = await Api.GetClientAsync(ClientId);
+        if (Client is not null)
+        {
+            Name = Client.Name;
+            Industry = Client.Industry;
+            Description = Client.Description;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        Error = null;
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var ok = await Api.UpdateClientAsync(ClientId, new UpdateClientRequest(Name, Industry, Description));
+            if (!ok)
+            {
+                Error = "Update failed (need Admin).";
+                return;
+            }
+
+            Nav.NavigateTo($"/clients/{ClientId}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        Nav.NavigateTo($"/clients/{ClientId}");
+    }
+}
