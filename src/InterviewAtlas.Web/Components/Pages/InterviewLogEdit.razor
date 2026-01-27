@@ -42,7 +42,7 @@
 <div class="row">
     <div class="col-md-4 mb-3">
         <label class="form-label">Interview date</label>
-        <input class="form-control" type="date" @bind="InterviewDate" />
+        <input class="form-control" type="date" @bind="InterviewDate"/>
     </div>
     <div class="col-md-4 mb-3">
         <label class="form-label">Candidate level</label>
@@ -70,7 +70,7 @@
     <div class="border rounded p-3 mb-2">
         <div class="mb-2">
             <label class="form-label">Question</label>
-            <input class="form-control" @bind="q.QuestionText" />
+            <input class="form-control" @bind="q.QuestionText"/>
         </div>
         <div class="row">
             <div class="col-md-6 mb-2">
@@ -102,7 +102,7 @@
 
 <button class="btn btn-outline-secondary" @onclick="AddQuestion">Add question</button>
 
-<hr />
+<hr/>
 
 <div class="mb-3">
     <label class="form-label">Reaction notes</label>
@@ -115,7 +115,7 @@
 </div>
 
 <div class="form-check mb-3">
-    <input class="form-check-input" type="checkbox" @bind="IsAnonymous" />
+    <input class="form-check-input" type="checkbox" @bind="IsAnonymous"/>
     <label class="form-check-label">Interviewer anonymous</label>
 </div>
 
@@ -195,7 +195,10 @@
         SelectedClientUnitId = null;
     }
 
-    private void AddQuestion() => Questions.Add(new EditableQuestion());
+    private void AddQuestion()
+    {
+        Questions.Add(new EditableQuestion());
+    }
 
     private async Task SaveAsync()
     {
@@ -239,4 +242,5 @@
     {
         Nav.NavigateTo($"/interview-logs/{Id}");
     }
+
 }

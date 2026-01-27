@@ -1,0 +1,17 @@
+@page "/unauthorized"
+@inject NavigationManager Nav
+
+<PageTitle>Yetkiniz yok</PageTitle>
+
+<h1>Yetkiniz yok</h1>
+
+<p>Bu sayfayı görüntülemek için giriş yapmanız gerekiyor.</p>
+
+<button class="btn btn-primary" @onclick="GoToLogin">Giriş yap</button>
+
+@code {
+    private void GoToLogin()
+    {
+        Nav.NavigateTo("/login");
+    }
+}

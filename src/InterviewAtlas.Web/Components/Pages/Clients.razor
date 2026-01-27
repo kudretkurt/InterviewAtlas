@@ -4,6 +4,8 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
+<Guard />
+
 <h1>Clients</h1>
 
 <div class="mb-3">
@@ -44,7 +46,14 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        ClientsList = await Api.GetClientsAsync();
+        try
+        {
+            ClientsList = await Api.GetClientsAsync();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
+        }
     }
 
     private void OpenClient(Guid id)
@@ -56,4 +65,5 @@ else
     {
         Nav.NavigateTo("/clients/create");
     }
+
 }

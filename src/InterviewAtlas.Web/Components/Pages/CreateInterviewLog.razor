@@ -7,6 +7,8 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
+<Guard />
+
 <h1>Create Interview Log</h1>
 
 @if (Clients is null)
@@ -45,7 +47,7 @@
     <div class="row">
         <div class="col-md-4 mb-3">
             <label class="form-label">Interview date</label>
-            <input class="form-control" type="date" @bind="InterviewDate" />
+            <input class="form-control" type="date" @bind="InterviewDate"/>
         </div>
         <div class="col-md-4 mb-3">
             <label class="form-label">Candidate level</label>
@@ -73,7 +75,7 @@
         <div class="border rounded p-3 mb-2">
             <div class="mb-2">
                 <label class="form-label">Question</label>
-                <input class="form-control" @bind="q.QuestionText" />
+                <input class="form-control" @bind="q.QuestionText"/>
             </div>
             <div class="row">
                 <div class="col-md-6 mb-2">
@@ -105,7 +107,7 @@
 
     <button class="btn btn-outline-secondary" @onclick="AddQuestion">Add question</button>
 
-    <hr />
+    <hr/>
 
     <div class="mb-3">
         <label class="form-label">Reaction notes</label>
@@ -118,7 +120,7 @@
     </div>
 
     <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" @bind="IsAnonymous" />
+        <input class="form-check-input" type="checkbox" @bind="IsAnonymous"/>
         <label class="form-check-label">Interviewer anonymous</label>
     </div>
 
@@ -157,27 +159,41 @@
         public string? Notes { get; set; }
     }
 
-    private List<EditableQuestion> Questions = new()
+    private readonly List<EditableQuestion> Questions = new()
     {
         new EditableQuestion()
     };
 
     protected override async Task OnInitializedAsync()
     {
-        Clients = await Api.GetClientsAsync();
-        SelectedClientId = ClientId;
-
-        if (SelectedClientId is not null)
+        try
         {
-            Units = await Api.GetUnitsAsync(SelectedClientId.Value);
+            Clients = await Api.GetClientsAsync();
+            SelectedClientId = ClientId;
+
+            if (SelectedClientId is not null)
+            {
+                Units = await Api.GetUnitsAsync(SelectedClientId.Value);
+            }
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
         }
     }
 
     private async Task OnClientChangedAfterBindAsync()
     {
-        if (SelectedClientId is null) return;
-        Units = await Api.GetUnitsAsync(SelectedClientId.Value);
-        SelectedClientUnitId = null;
+        try
+        {
+            if (SelectedClientId is null) return;
+            Units = await Api.GetUnitsAsync(SelectedClientId.Value);
+            SelectedClientUnitId = null;
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
+        }
     }
 
     private void AddQuestion()
@@ -222,9 +238,14 @@
 
             Nav.NavigateTo($"/interview-logs/{id}");
         }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
+        }
         finally
         {
             IsBusy = false;
         }
     }
+
 }

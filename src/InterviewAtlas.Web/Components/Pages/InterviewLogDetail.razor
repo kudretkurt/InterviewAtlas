@@ -4,6 +4,8 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
+<Guard />
+
 <h1>Interview Log</h1>
 
 @if (Log is null)
@@ -62,8 +64,15 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        Error = null;
-        Log = await Api.GetInterviewLogAsync(Id);
+        try
+        {
+            Error = null;
+            Log = await Api.GetInterviewLogAsync(Id);
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
+        }
     }
 
     private void OpenEdit()
@@ -92,9 +101,14 @@ else
             else
                 Nav.NavigateTo("/search");
         }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
+        }
         finally
         {
             IsBusy = false;
         }
     }
+
 }

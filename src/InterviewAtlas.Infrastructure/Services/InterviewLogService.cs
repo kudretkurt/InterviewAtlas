@@ -1,7 +1,6 @@
 ﻿using InterviewAtlas.Application.Common;
 using InterviewAtlas.Application.InterviewLogs;
 using InterviewAtlas.Domain.Entities;
-using InterviewAtlas.Domain.Enums;
 using InterviewAtlas.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +15,8 @@ internal sealed class InterviewLogService : IInterviewLogService
         _db = db;
     }
 
-    public async Task<Guid> CreateAsync(CreateInterviewLogRequest request, string userId, CancellationToken ct = default)
+    public async Task<Guid> CreateAsync(CreateInterviewLogRequest request, string userId,
+        CancellationToken ct = default)
     {
         var log = new InterviewLog
         {
@@ -35,7 +35,6 @@ internal sealed class InterviewLogService : IInterviewLogService
         };
 
         foreach (var q in request.Questions)
-        {
             log.Questions.Add(new InterviewQuestion
             {
                 Id = Guid.NewGuid(),
@@ -47,7 +46,6 @@ internal sealed class InterviewLogService : IInterviewLogService
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = userId
             });
-        }
 
         _db.InterviewLogs.Add(log);
         await _db.SaveChangesAsync(ct);
@@ -77,7 +75,8 @@ internal sealed class InterviewLogService : IInterviewLogService
             .SingleOrDefaultAsync(ct);
     }
 
-    public async Task<bool> UpdateAsync(Guid id, UpdateInterviewLogRequest request, string userId, bool isAdmin, CancellationToken ct = default)
+    public async Task<bool> UpdateAsync(Guid id, UpdateInterviewLogRequest request, string userId, bool isAdmin,
+        CancellationToken ct = default)
     {
         var log = await _db.InterviewLogs
             .Include(l => l.Questions)
@@ -102,7 +101,6 @@ internal sealed class InterviewLogService : IInterviewLogService
         log.Questions.Clear();
 
         foreach (var q in request.Questions)
-        {
             log.Questions.Add(new InterviewQuestion
             {
                 Id = Guid.NewGuid(),
@@ -114,7 +112,6 @@ internal sealed class InterviewLogService : IInterviewLogService
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = userId
             });
-        }
 
         await _db.SaveChangesAsync(ct);
         return true;
@@ -131,7 +128,8 @@ internal sealed class InterviewLogService : IInterviewLogService
         return true;
     }
 
-    public async Task<PagedResult<InterviewLogSearchItemDto>> SearchAsync(InterviewLogSearchRequest request, CancellationToken ct = default)
+    public async Task<PagedResult<InterviewLogSearchItemDto>> SearchAsync(InterviewLogSearchRequest request,
+        CancellationToken ct = default)
     {
         var query = _db.InterviewLogs.AsNoTracking().AsQueryable();
 
@@ -153,10 +151,7 @@ internal sealed class InterviewLogService : IInterviewLogService
         if (request.To is { } to)
             query = query.Where(l => l.InterviewDate <= to);
 
-        if (request.Category is { } category)
-        {
-            query = query.Where(l => l.Questions.Any(q => q.Category == category));
-        }
+        if (request.Category is { } category) query = query.Where(l => l.Questions.Any(q => q.Category == category));
 
         if (!string.IsNullOrWhiteSpace(request.Keyword))
         {

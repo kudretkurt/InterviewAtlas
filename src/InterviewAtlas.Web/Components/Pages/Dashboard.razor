@@ -1,14 +1,16 @@
-﻿@page "/"
+﻿@page "/dashboard"
 @using InterviewAtlas.Web.Api
 @inject ApiClient Api
 @inject NavigationManager Nav
+
+<Guard />
 
 <h1>Dashboard</h1>
 
 <div class="row">
     <div class="col-md-6">
         <label class="form-label">Quick search</label>
-        <input class="form-control" @bind="Keyword" placeholder="Keyword" />
+        <input class="form-control" @bind="Keyword" placeholder="Keyword"/>
     </div>
     <div class="col-md-3 d-flex align-items-end">
         <button class="btn btn-primary" @onclick="Search">Search</button>
@@ -23,4 +25,5 @@
         var q = string.IsNullOrWhiteSpace(Keyword) ? "" : $"keyword={Uri.EscapeDataString(Keyword)}";
         Nav.NavigateTo($"/search?{q}");
     }
+
 }

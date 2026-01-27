@@ -1,0 +1,29 @@
+@using InterviewAtlas.Web.Api
+@inject NavigationManager Nav
+@inject ApiClient Api
+@inject AuthState Auth
+
+@* Place <Guard/> near the top of any page that should require authentication.
+   If API returns 401/403, we'll redirect to /login and keep menu hidden. *@
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // If we already know we're authenticated, don't probe.
+        if (Auth.IsAuthenticated) return;
+
+        try
+        {
+            await Auth.RefreshAsync(Api);
+            if (!Auth.IsAuthenticated)
+            {
+                Nav.NavigateTo("/login", forceLoad: true);
+            }
+        }
+        catch (UnauthorizedException)
+        {
+            Auth.MarkLoggedOut();
+            Nav.NavigateTo("/login", forceLoad: true);
+        }
+    }
+}

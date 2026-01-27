@@ -1,0 +1,8 @@
+@* Minimal wrapper component. Unauthorized handling is implemented page-by-page by catching UnauthorizedException
+   and navigating to /unauthorized. This wrapper exists to centralize it later if desired. *@
+
+@ChildContent
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

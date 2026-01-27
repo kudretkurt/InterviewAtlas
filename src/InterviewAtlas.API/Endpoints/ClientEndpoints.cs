@@ -1,4 +1,5 @@
-﻿using InterviewAtlas.Application.Clients;
+﻿using System.Security.Claims;
+using InterviewAtlas.Application.Clients;
 using Microsoft.AspNetCore.Authorization;
 
 namespace InterviewAtlas.API.Endpoints;
@@ -27,7 +28,7 @@ public static class ClientEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            var userId = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             var id = await service.CreateAsync(request, userId, ct);
             return Results.Created($"/api/clients/{id}", new { id });
         });
@@ -39,7 +40,7 @@ public static class ClientEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            var userId = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             var ok = await service.UpdateAsync(id, request, userId, ct);
             return ok ? Results.NoContent() : Results.NotFound();
         });

@@ -8,6 +8,7 @@ COPY src/InterviewAtlas.Domain/InterviewAtlas.Domain.csproj src/InterviewAtlas.D
 COPY src/InterviewAtlas.Application/InterviewAtlas.Application.csproj src/InterviewAtlas.Application/
 COPY src/InterviewAtlas.Infrastructure/InterviewAtlas.Infrastructure.csproj src/InterviewAtlas.Infrastructure/
 COPY src/InterviewAtlas.API/InterviewAtlas.API.csproj src/InterviewAtlas.API/
+COPY src/InterviewAtlas.Web/InterviewAtlas.Web.csproj src/InterviewAtlas.Web/
 
 RUN dotnet restore ./InterviewAtlas.sln
 

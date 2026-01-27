@@ -14,7 +14,8 @@ internal sealed class ClientUnitService : IClientUnitService
         _db = db;
     }
 
-    public async Task<IReadOnlyList<ClientUnitListItemDto>> GetByClientIdAsync(Guid clientId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ClientUnitListItemDto>> GetByClientIdAsync(Guid clientId,
+        CancellationToken ct = default)
     {
         return await _db.ClientUnits
             .AsNoTracking()
@@ -33,7 +34,8 @@ internal sealed class ClientUnitService : IClientUnitService
             .SingleOrDefaultAsync(ct);
     }
 
-    public async Task<Guid> CreateAsync(Guid clientId, CreateClientUnitRequest request, string? userId, CancellationToken ct = default)
+    public async Task<Guid> CreateAsync(Guid clientId, CreateClientUnitRequest request, string? userId,
+        CancellationToken ct = default)
     {
         var entity = new ClientUnit
         {
@@ -51,7 +53,8 @@ internal sealed class ClientUnitService : IClientUnitService
         return entity.Id;
     }
 
-    public async Task<bool> UpdateAsync(Guid id, UpdateClientUnitRequest request, string? userId, CancellationToken ct = default)
+    public async Task<bool> UpdateAsync(Guid id, UpdateClientUnitRequest request, string? userId,
+        CancellationToken ct = default)
     {
         var entity = await _db.ClientUnits.SingleOrDefaultAsync(u => u.Id == id, ct);
         if (entity is null) return false;

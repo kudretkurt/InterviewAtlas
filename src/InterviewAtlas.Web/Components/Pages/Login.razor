@@ -2,20 +2,27 @@
 @using InterviewAtlas.Web.Api
 @inject ApiClient Api
 @inject NavigationManager Nav
+@inject AuthState Auth
+@inject ILogger<Login> Logger
 
 <h1>Login</h1>
 
 <div class="mb-3">
     <label class="form-label">Email</label>
-    <input class="form-control" @bind="Email" />
+    <input class="form-control" @bind="Email"/>
 </div>
 
 <div class="mb-3">
     <label class="form-label">Password</label>
-    <input class="form-control" type="password" @bind="Password" />
+    <input class="form-control" type="password" @bind="Password"/>
 </div>
 
 <button class="btn btn-primary" @onclick="OnLoginAsync" disabled="@IsBusy">Login</button>
+
+@if (!string.IsNullOrWhiteSpace(Status))
+{
+    <div class="alert alert-info mt-3">@Status</div>
+}
 
 @if (!string.IsNullOrWhiteSpace(Error))
 {
@@ -27,11 +34,15 @@
     private string Password { get; set; } = "Admin123$";
     private bool IsBusy { get; set; }
     private string? Error { get; set; }
+    private string? Status { get; set; }
 
     private async Task OnLoginAsync()
     {
+        Logger.LogInformation("Login button clicked. Email={Email}", Email);
+
         IsBusy = true;
         Error = null;
+        Status = "Logging in...";
 
         try
         {
@@ -39,14 +50,23 @@
             if (!ok)
             {
                 Error = "Login failed.";
+                Status = null;
                 return;
             }
 
-            Nav.NavigateTo("/", forceLoad: true);
+            Status = "Login OK. Redirecting...";
+            Auth.MarkAuthenticated();
+            Nav.NavigateTo("/dashboard", true);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+            Status = null;
         }
         finally
         {
             IsBusy = false;
         }
     }
+
 }

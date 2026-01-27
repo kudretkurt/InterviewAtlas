@@ -1,4 +1,5 @@
-﻿using InterviewAtlas.Application.ClientUnits;
+﻿using System.Security.Claims;
+using InterviewAtlas.Application.ClientUnits;
 using Microsoft.AspNetCore.Authorization;
 
 namespace InterviewAtlas.API.Endpoints;
@@ -23,16 +24,17 @@ public static class ClientUnitEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            var userId = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             var id = await service.CreateAsync(clientId, request, userId, ct);
             return Results.Created($"/api/units/{id}", new { id });
         });
 
-        app.MapGet("/api/units/{id:guid}", [Authorize] async (Guid id, IClientUnitService service, CancellationToken ct) =>
-        {
-            var item = await service.GetByIdAsync(id, ct);
-            return item is null ? Results.NotFound() : Results.Ok(item);
-        });
+        app.MapGet("/api/units/{id:guid}", [Authorize]
+            async (Guid id, IClientUnitService service, CancellationToken ct) =>
+            {
+                var item = await service.GetByIdAsync(id, ct);
+                return item is null ? Results.NotFound() : Results.Ok(item);
+            });
 
         app.MapPut("/api/units/{id:guid}", [Authorize(Roles = "Admin")] async (
             Guid id,
@@ -41,7 +43,7 @@ public static class ClientUnitEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            var userId = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             var ok = await service.UpdateAsync(id, request, userId, ct);
             return ok ? Results.NoContent() : Results.NotFound();
         });

@@ -49,7 +49,8 @@ internal sealed class ClientService : IClientService
         return entity.Id;
     }
 
-    public async Task<bool> UpdateAsync(Guid id, UpdateClientRequest request, string? userId, CancellationToken ct = default)
+    public async Task<bool> UpdateAsync(Guid id, UpdateClientRequest request, string? userId,
+        CancellationToken ct = default)
     {
         var entity = await _db.Clients.SingleOrDefaultAsync(c => c.Id == id, ct);
         if (entity is null) return false;

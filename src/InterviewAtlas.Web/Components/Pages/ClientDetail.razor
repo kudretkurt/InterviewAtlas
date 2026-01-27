@@ -1,6 +1,7 @@
 ﻿@page "/clients/{ClientId:guid}"
 @using InterviewAtlas.Application.Clients
 @using InterviewAtlas.Application.ClientUnits
+@using InterviewAtlas.Application.Common
 @using InterviewAtlas.Application.InterviewLogs
 @using InterviewAtlas.Domain.Enums
 @using InterviewAtlas.Web.Api
@@ -28,7 +29,7 @@ else
         <h4>Create Unit</h4>
         <div class="mb-2">
             <label class="form-label">Name</label>
-            <input class="form-control" @bind="NewUnitName" />
+            <input class="form-control" @bind="NewUnitName"/>
         </div>
         <div class="mb-2">
             <label class="form-label">Unit Type</label>
@@ -127,7 +128,7 @@ else
 
     private ClientDetailDto? Client { get; set; }
     private IReadOnlyList<ClientUnitListItemDto>? Units { get; set; }
-    private InterviewAtlas.Application.Common.PagedResult<InterviewLogSearchItemDto>? RecentLogs { get; set; }
+    private PagedResult<InterviewLogSearchItemDto>? RecentLogs { get; set; }
 
     private string NewUnitName { get; set; } = "";
     private UnitType? NewUnitType { get; set; }
@@ -202,4 +203,5 @@ else
             IsCreatingUnit = false;
         }
     }
+
 }

@@ -9,8 +9,8 @@ public static class IdentitySeeder
     public static async Task SeedAsync(IServiceProvider rootServices, IConfiguration configuration)
     {
         var envName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
-            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
-            ?? "Production";
+                      ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+                      ?? "Production";
 
         if (!string.Equals(envName, "Development", StringComparison.OrdinalIgnoreCase))
             return;
@@ -24,34 +24,53 @@ public static class IdentitySeeder
         const string memberRole = "Member";
 
         foreach (var role in new[] { adminRole, memberRole })
-        {
             if (!await roleManager.RoleExistsAsync(role))
                 await roleManager.CreateAsync(new IdentityRole(role));
-        }
 
+        // Admin user
         var adminEmail = configuration["Seed:AdminEmail"] ?? "admin@local";
         var adminPassword = configuration["Seed:AdminPassword"] ?? "Admin123$";
 
-        var existing = await userManager.FindByEmailAsync(adminEmail);
-        if (existing is null)
+        var admin = await userManager.FindByEmailAsync(adminEmail);
+        if (admin is null)
         {
-            var user = new ApplicationUser
+            admin = new ApplicationUser
             {
                 UserName = adminEmail,
                 Email = adminEmail,
                 EmailConfirmed = true
             };
 
-            var result = await userManager.CreateAsync(user, adminPassword);
-            if (result.Succeeded)
-            {
-                await userManager.AddToRoleAsync(user, adminRole);
-            }
+            var result = await userManager.CreateAsync(admin, adminPassword);
+            if (result.Succeeded) await userManager.AddToRoleAsync(admin, adminRole);
         }
         else
         {
-            if (!await userManager.IsInRoleAsync(existing, adminRole))
-                await userManager.AddToRoleAsync(existing, adminRole);
+            if (!await userManager.IsInRoleAsync(admin, adminRole))
+                await userManager.AddToRoleAsync(admin, adminRole);
+        }
+
+        // Member user
+        var memberEmail = configuration["Seed:MemberEmail"] ?? "member@local";
+        var memberPassword = configuration["Seed:MemberPassword"] ?? "Member123$";
+
+        var member = await userManager.FindByEmailAsync(memberEmail);
+        if (member is null)
+        {
+            member = new ApplicationUser
+            {
+                UserName = memberEmail,
+                Email = memberEmail,
+                EmailConfirmed = true
+            };
+
+            var result = await userManager.CreateAsync(member, memberPassword);
+            if (result.Succeeded) await userManager.AddToRoleAsync(member, memberRole);
+        }
+        else
+        {
+            if (!await userManager.IsInRoleAsync(member, memberRole))
+                await userManager.AddToRoleAsync(member, memberRole);
         }
     }
 }

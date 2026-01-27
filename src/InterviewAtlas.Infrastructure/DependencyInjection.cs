@@ -15,15 +15,12 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Default")
-            ?? throw new InvalidOperationException("Connection string 'Default' not found.");
+                               ?? throw new InvalidOperationException("Connection string 'Default' not found.");
 
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
         services
-            .AddIdentityCore<ApplicationUser>(options =>
-            {
-                options.User.RequireUniqueEmail = true;
-            })
+            .AddIdentityCore<ApplicationUser>(options => { options.User.RequireUniqueEmail = true; })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<AppDbContext>();
 

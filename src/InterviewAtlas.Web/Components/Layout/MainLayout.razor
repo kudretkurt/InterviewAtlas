@@ -1,9 +1,16 @@
-﻿@inherits LayoutComponentBase
+﻿@implements IDisposable
+
+@inherits LayoutComponentBase
+@using InterviewAtlas.Web.Api
+@inject AuthState Auth
 
 <div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+    @if (Auth.IsAuthenticated)
+    {
+        <div class="sidebar">
+            <NavMenu/>
+        </div>
+    }
 
     <main>
         <div class="top-row px-4">
@@ -21,3 +28,17 @@
     <a href="" class="reload">Reload</a>
     <a class="dismiss">🗙</a>
 </div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Auth.StateChanged += OnAuthStateChanged;
+    }
+
+    private void OnAuthStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Auth.StateChanged -= OnAuthStateChanged;
+    }
+}

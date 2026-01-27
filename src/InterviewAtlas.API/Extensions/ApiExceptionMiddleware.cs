@@ -5,8 +5,8 @@ namespace InterviewAtlas.API.Extensions;
 
 public sealed class ApiExceptionMiddleware
 {
-    private readonly RequestDelegate _next;
     private readonly ILogger<ApiExceptionMiddleware> _logger;
+    private readonly RequestDelegate _next;
 
     public ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMiddleware> logger)
     {
@@ -54,5 +54,7 @@ public sealed class ApiExceptionMiddleware
 public static class ApiExceptionMiddlewareExtensions
 {
     public static IApplicationBuilder UseApiExceptionHandling(this IApplicationBuilder app)
-        => app.UseMiddleware<ApiExceptionMiddleware>();
+    {
+        return app.UseMiddleware<ApiExceptionMiddleware>();
+    }
 }

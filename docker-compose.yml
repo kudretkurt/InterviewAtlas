@@ -27,11 +27,15 @@
       ConnectionStrings__Default: Host=db;Port=5432;Database=InterviewAtlas;Username=postgres;Password=postgres
       Seed__AdminEmail: admin@local
       Seed__AdminPassword: Admin123$
+      Seed__MemberEmail: member@local
+      Seed__MemberPassword: Member123$
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "5200:8080"
+    volumes:
+      - interviewatlas_api_dpkeys:/var/dpkeys
 
   web:
     build:
@@ -46,6 +50,10 @@
       - api
     ports:
       - "5280:8080"
+    volumes:
+      - interviewatlas_web_dpkeys:/var/dpkeys
 
 volumes:
   interviewatlas_db:
+  interviewatlas_api_dpkeys:
+  interviewatlas_web_dpkeys:

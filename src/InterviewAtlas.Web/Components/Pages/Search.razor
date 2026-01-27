@@ -1,10 +1,12 @@
 ﻿@page "/search"
 @using InterviewAtlas.Application.Clients
+@using InterviewAtlas.Application.Common
 @using InterviewAtlas.Application.InterviewLogs
-@using InterviewAtlas.Domain.Enums
 @using InterviewAtlas.Web.Api
 @inject ApiClient Api
 @inject NavigationManager Nav
+
+<Guard />
 
 <h1>Search</h1>
 
@@ -28,7 +30,7 @@
 
     <div class="col-md-4 mb-3">
         <label class="form-label">Keyword</label>
-        <input class="form-control" @bind="Keyword" />
+        <input class="form-control" @bind="Keyword"/>
     </div>
 
     <div class="col-md-4 d-flex align-items-end mb-3">
@@ -77,14 +79,21 @@ else
     private Guid? ClientId;
     private string? Keyword;
 
-    private InterviewAtlas.Application.Common.PagedResult<InterviewLogSearchItemDto>? Results;
+    private PagedResult<InterviewLogSearchItemDto>? Results;
 
     protected override async Task OnInitializedAsync()
     {
-        Clients = await Api.GetClientsAsync();
-        ClientId = clientId;
-        Keyword = keyword;
-        await ReloadAsync();
+        try
+        {
+            Clients = await Api.GetClientsAsync();
+            ClientId = clientId;
+            Keyword = keyword;
+            await ReloadAsync();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
+        }
     }
 
     private async Task OnClientChangedAsync()
@@ -99,18 +108,24 @@ else
 
     private async Task ReloadAsync()
     {
-        var req = new InterviewLogSearchRequest(
-            ClientId,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            Keyword,
-            1,
-            20);
+        try
+        {
+            var req = new InterviewLogSearchRequest(
+                ClientId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                Keyword);
 
-        Results = await Api.SearchInterviewLogsAsync(req);
+            Results = await Api.SearchInterviewLogsAsync(req);
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
+        }
     }
+
 }

@@ -2,9 +2,18 @@ using InterviewAtlas.API.Endpoints;
 using InterviewAtlas.API.Extensions;
 using InterviewAtlas.Infrastructure;
 using InterviewAtlas.Infrastructure.Data;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var dpKeysPath = builder.Environment.IsDevelopment()
+    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InterviewAtlas", "dpkeys")
+    : "/var/dpkeys";
+
+builder.Services
+    .AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(dpKeysPath));
 
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -13,10 +22,8 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services
-    .AddAuthentication()
-    .AddIdentityCookies();
-
+// NOTE: AddIdentityApiEndpoints already configures the required Identity auth schemes.
+// Calling AddIdentityCookies() here would register the same schemes twice.
 builder.Services.AddAuthorization();
 
 builder.Services

@@ -1,0 +1,20 @@
+@using InterviewAtlas.Web.Api
+@inject NavigationManager Nav
+
+@code {
+    [Inject] public ApiClient Api { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Cheap call to check auth (will 401/403 if not logged in)
+            await Api.GetClientsAsync();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", forceLoad: true);
+        }
+    }
+}
+

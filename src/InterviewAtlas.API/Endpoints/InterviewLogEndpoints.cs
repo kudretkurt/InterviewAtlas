@@ -1,4 +1,5 @@
-﻿using InterviewAtlas.Application.InterviewLogs;
+﻿using System.Security.Claims;
+using InterviewAtlas.Application.InterviewLogs;
 using Microsoft.AspNetCore.Authorization;
 
 namespace InterviewAtlas.API.Endpoints;
@@ -13,7 +14,7 @@ public static class InterviewLogEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            var userId = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
 
             var id = await service.CreateAsync(request, userId, ct);
@@ -36,7 +37,7 @@ public static class InterviewLogEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            var userId = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
 
             var isAdmin = http.User.IsInRole("Admin");
@@ -50,7 +51,7 @@ public static class InterviewLogEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            var userId = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
 
             var isAdmin = http.User.IsInRole("Admin");
