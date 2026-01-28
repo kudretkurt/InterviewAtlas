@@ -20,8 +20,10 @@ internal sealed class ClientUnitService : IClientUnitService
         return await _db.ClientUnits
             .AsNoTracking()
             .Where(u => u.ClientId == clientId)
-            .OrderBy(u => u.Name)
-            .Select(u => new ClientUnitListItemDto(u.Id, u.ClientId, u.Name, u.UnitType, u.Description))
+            .OrderBy(u => u.TeamName)
+            .ThenBy(u => u.PositionName)
+            .ThenBy(u => u.Id)
+            .Select(u => new ClientUnitListItemDto(u.Id, u.ClientId, u.TeamName, u.PositionName))
             .ToListAsync(ct);
     }
 
@@ -30,7 +32,7 @@ internal sealed class ClientUnitService : IClientUnitService
         return await _db.ClientUnits
             .AsNoTracking()
             .Where(u => u.Id == id)
-            .Select(u => new ClientUnitListItemDto(u.Id, u.ClientId, u.Name, u.UnitType, u.Description))
+            .Select(u => new ClientUnitListItemDto(u.Id, u.ClientId, u.TeamName, u.PositionName))
             .SingleOrDefaultAsync(ct);
     }
 
@@ -41,9 +43,8 @@ internal sealed class ClientUnitService : IClientUnitService
         {
             Id = Guid.NewGuid(),
             ClientId = clientId,
-            Name = request.Name.Trim(),
-            UnitType = request.UnitType,
-            Description = request.Description,
+            TeamName = request.TeamName,
+            PositionName = request.PositionName,
             CreatedAt = DateTime.UtcNow,
             CreatedBy = userId
         };
@@ -59,9 +60,8 @@ internal sealed class ClientUnitService : IClientUnitService
         var entity = await _db.ClientUnits.SingleOrDefaultAsync(u => u.Id == id, ct);
         if (entity is null) return false;
 
-        entity.Name = request.Name.Trim();
-        entity.UnitType = request.UnitType;
-        entity.Description = request.Description;
+        entity.TeamName = request.TeamName;
+        entity.PositionName = request.PositionName;
         entity.UpdatedAt = DateTime.UtcNow;
         entity.UpdatedBy = userId;
 

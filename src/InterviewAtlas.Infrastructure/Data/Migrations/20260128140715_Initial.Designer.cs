@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace InterviewAtlas.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260127185648_InitialIdentityAndDomain")]
-    partial class InitialIdentityAndDomain
+    [Migration("20260128140715_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -76,15 +76,11 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
-                    b.Property<string>("Description")
+                    b.Property<string>("PositionName")
                         .HasColumnType("text");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
+                    b.Property<string>("TeamName")
                         .HasColumnType("text");
-
-                    b.Property<int?>("UnitType")
-                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -94,7 +90,7 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClientId", "Name")
+                    b.HasIndex("ClientId", "TeamName", "PositionName")
                         .IsUnique();
 
                     b.ToTable("ClientUnits", (string)null);
@@ -125,8 +121,8 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTime>("InterviewDate")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<DateOnly>("InterviewDate")
+                        .HasColumnType("date");
 
                     b.Property<bool>("IsInterviewerAnonymous")
                         .ValueGeneratedOnAdd()

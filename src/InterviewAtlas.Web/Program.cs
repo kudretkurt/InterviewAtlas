@@ -12,7 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddServerSideBlazor().AddCircuitOptions(o => o.DetailedErrors = builder.Environment.IsDevelopment());
 
 var dpKeysPath = builder.Environment.IsDevelopment()
-    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InterviewAtlas", "dpkeys")
+    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InterviewAtlas",
+        "dpkeys")
     : "/var/dpkeys";
 
 builder.Services
@@ -48,12 +49,10 @@ builder.Services.AddRazorComponents()
 
 var app = builder.Build();
 
-app.Logger.LogInformation("Web starting. Environment={Env}. DataProtectionKeysPath={DpKeysPath}", app.Environment.EnvironmentName, dpKeysPath);
+app.Logger.LogInformation("Web starting. Environment={Env}. DataProtectionKeysPath={DpKeysPath}",
+    app.Environment.EnvironmentName, dpKeysPath);
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseDeveloperExceptionPage();
-}
+if (app.Environment.IsDevelopment()) app.UseDeveloperExceptionPage();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

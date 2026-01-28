@@ -1,319 +1,351 @@
-# InterviewAtlas — Project Spec (for GitHub Copilot)
+# InterviewAtlas — Project Spec (Aligned with Current Code)
 
-This Markdown is designed to be pasted into GitHub Copilot (Chat / Workspace) as a **clear, step-by-step brief**.
-
----
-
-## 1) Context & Problem
-
-We are a consultancy company. When a new interview opportunity arrives for a client, it is difficult to:
-
-- Find colleagues who previously worked for that **client**
-- Understand which **team/position** they were in and what was asked
-- Remember interview questions and feedback accurately
-- Search and filter past experiences quickly (by client, team/position, role level, topics)
-
-We want a single internal web app to **capture** and **search** interview experiences.
+This document describes **what the current repository implements** (“as implemented”), and lists **optional future enhancements** separately.
 
 ---
 
-## 2) Product Goal
+## 1) Context & Goal
 
-Employees can log in and:
+InterviewAtlas is an internal tool to capture and search interview experiences.
 
-1. Manage a directory of **Clients**
-2. For each client, manage **Client Units** (one entity that represents both **Team** and **Position**)
-3. Create **Interview Logs** for a selected client + unit
-4. Search historical logs to prepare for upcoming interviews
-
----
-
-## 3) Key Concept: Client Unit (Team + Position in one entity)
-
-**Team** and **Position** are the **same entity** to keep the model simple and flexible.
-
-Examples of a *Client Unit*:
-- “Payments Tribe — Senior .NET Engineer”
-- “Data Platform Squad — Staff Engineer”
-- “Mobile Team — iOS Engineer”
-- “Core Banking — Lead Engineer”
-
-So the hierarchy is:
-
-**Client → ClientUnit (Team/Position) → InterviewLog(s)**
+Primary goals:
+- Keep a directory of **Clients**
+- Define **Client Units** under each client (a simple representation of team/position)
+- Create **Interview Logs** (with multiple questions)
+- Search logs by filters (client/unit/category/level/outcome/date/keyword)
 
 ---
 
-## 4) MVP Scope
+## 2) Solution Structure (As Implemented)
 
-### 4.1 Must-have (MVP)
-- Authentication (username/password)
-- Client CRUD
-- ClientUnit CRUD (under a client)
-- Create Interview Log (with multiple questions)
-- Search & filter interview logs
-- Authorization rules (Member vs Admin)
-
-### 4.2 Nice-to-have (Post-MVP)
-- Tags management + autocomplete
-- “Assignments”: who worked for which client/unit and when (Who can I ask?)
-- Flag/moderation
-- Export (PDF/CSV summaries)
-
----
-
-## 5) Suggested Tech Stack (Simple and Fast)
-
-- **.NET 8/9**
-- **Web UI**: Blazor Web App (server-side + interactive where needed)
-- **API**: ASP.NET Core Web API (separate project)
-- **Auth**: ASP.NET Core Identity (cookie auth for Web; API protected via cookie/JWT as needed)
-- **DB**: PostgreSQL (recommended) or SQL Server
-- **ORM**: EF Core
-- Optional: MediatR + FluentValidation (if you want CQRS)
-
-> Goal: deliver a working MVP quickly with clean layering.
-
----
-
-## 6) Solution Structure (Required)
-
-Solution name: **InterviewAtlas**
+Solution: `InterviewAtlas.sln`
 
 Projects:
-
-```
-InterviewAtlas.sln
-/src
-  InterviewAtlas.Domain           # Entities, enums, business rules
-  InterviewAtlas.Application      # Use cases (CQRS/services), DTOs, validation
-  InterviewAtlas.Infrastructure   # EF Core DbContext, Identity, repositories, migrations
-  InterviewAtlas.API              # REST endpoints for data access
-  InterviewAtlas.Web              # Blazor UI (consumes API or uses Application directly)
-```
-
-### Architecture Notes
-- **Domain**: pure, no EF Core references.
-- **Application**: use cases; depends on Domain; defines interfaces like repositories.
-- **Infrastructure**: implements Application interfaces; EF Core + Identity; depends on Application + Domain.
-- **API**: thin controllers/minimal APIs; depends on Application (and DI uses Infrastructure).
-- **Web (Blazor)**:
-  - Either calls **API** via HttpClient (recommended for clearer separation)
-  - Or directly calls Application (acceptable for internal tools, but less “API-first”)
-
-For Copilot: prefer **Web → API** via HttpClient.
+- `InterviewAtlas.Domain` — entities + enums
+- `InterviewAtlas.Application` — DTOs + service interfaces
+- `InterviewAtlas.Infrastructure` — EF Core + Identity + service implementations
+- `InterviewAtlas.API` — Minimal API endpoints + Identity API endpoints
+- `InterviewAtlas.Web` — Blazor web app (exists in repo; spec below focuses on the API contracts)
 
 ---
 
-## 7) Core Domain Model (Minimum)
+## 3) Authentication & Authorization (As Implemented)
 
-### 7.1 Client
+### 3.1 Auth mechanism
+- The API uses **ASP.NET Core Identity** with **Identity API endpoints**:
+  - Registered in `Program.cs` via:
+    - `builder.Services.AddIdentityApiEndpoints<ApplicationUser>()`
+    - `app.MapIdentityApi<ApplicationUser>()`
+- Requests are authorized with standard `[Authorize]` / `[Authorize(Roles = "Admin")]` attributes on minimal endpoints.
+
+### 3.2 Roles
+- Roles used in code: `Admin`, `Member`.
+
+### 3.3 Dev seeding (Development environment only)
+When `ASPNETCORE_ENVIRONMENT=Development` (or `DOTNET_ENVIRONMENT=Development`), the API seeds:
+- Roles: `Admin`, `Member`
+- Users (defaults; configurable via appsettings):
+  - Admin: `admin@local` / `Admin123$`
+  - Member: `member@local` / `Member123$`
+
+Config keys (API):
+- `Seed:AdminEmail`, `Seed:AdminPassword`
+- `Seed:MemberEmail`, `Seed:MemberPassword`
+
+### 3.4 Authorization rules by feature
+- **Clients**
+  - Read: any authenticated user
+  - Create/Update: **Admin** only
+- **Client Units**
+  - Read: any authenticated user
+  - Create/Update: **Admin** only
+- **Interview Logs**
+  - Read/Search: any authenticated user
+  - Create: any authenticated user
+  - Update/Delete:
+    - Admin can update/delete any log
+    - Non-admin can update/delete **only logs they created**
+
+Note: Update/Delete endpoints currently return `403 Forbid` when service returns `false` (which happens both for “not found” and “not allowed”).
+
+---
+
+## 4) Domain Model (As Implemented)
+
+All entities inherit audit fields from `AuditableEntity`:
+- `CreatedAt (DateTime)`
+- `CreatedBy (string?)`
+- `UpdatedAt (DateTime?)`
+- `UpdatedBy (string?)`
+
+### 4.1 Client
+Entity: `InterviewAtlas.Domain.Entities.Client`
 - `Id (Guid)`
-- `Name (string)` **unique**
+- `Name (string)` **required & unique**
 - `Industry (string?)`
 - `Description (string?)`
-- Audit: `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`
 
-### 7.2 ClientUnit (Team + Position)
-Represents *both team and position* in one entity.
+Relationships:
+- Client has many `ClientUnits` (cascade delete)
+- Client has many `InterviewLogs` (cascade delete)
 
+### 4.2 ClientUnit
+Entity: `InterviewAtlas.Domain.Entities.ClientUnit`
+
+Current representation is **two optional text fields**:
 - `Id (Guid)`
-- `ClientId (Guid)` FK
-- `Name (string)` (e.g., “Payments Tribe — Senior .NET Engineer”)
-- `UnitType (enum)` (optional): Team, Position, TeamPosition, Other
-  - (You can also skip UnitType and rely on Name only for MVP)
-- `Description (string?)`
-- Audit fields
+- `ClientId (Guid)`
+- `TeamName (string?)`
+- `PositionName (string?)`
 
 Constraints / indexes:
-- Unique: `(ClientId, Name)`
+- Unique composite index: `(ClientId, TeamName, PositionName)`
 
-### 7.3 InterviewLog
+Relationships:
+- ClientUnit has many InterviewLogs, but delete is **restricted** if logs exist.
+
+> Note: There is a `UnitType` enum in Domain, but it is not used by the current entity/DTOs/endpoints.
+
+### 4.3 InterviewLog
+Entity: `InterviewAtlas.Domain.Entities.InterviewLog`
 - `Id (Guid)`
-- `ClientId (Guid)` FK
-- `ClientUnitId (Guid?)` FK (nullable if unknown)
-- `CreatedByUserId (string)` (Identity user id)
-- `InterviewDate (DateOnly/DateTime)`
-- `CandidateLevel (enum)` {Junior, Mid, Senior, Lead, Staff}
-- `Outcome (enum)` {Unknown, Proceeded, Rejected, Offered}
-- `ReactionNotes (string?)` (feedback/reaction from interviewer)
+- `ClientId (Guid)`
+- `ClientUnitId (Guid)` **required**
+- `CreatedByUserId (string)` **required**
+- `InterviewDate (DateOnly)` (stored as SQL `date`)
+- `CandidateLevel (enum)`
+- `Outcome (enum)`
+- `ReactionNotes (string?)`
 - `OverallNotes (string?)`
 - `IsInterviewerAnonymous (bool)` default `true`
-- Audit fields
 
 Indexes:
 - `(ClientId, ClientUnitId, InterviewDate)`
-- Full-text/keyword search later if needed
 
-### 7.4 InterviewQuestion
+### 4.4 InterviewQuestion
+Entity: `InterviewAtlas.Domain.Entities.InterviewQuestion`
 - `Id (Guid)`
-- `InterviewLogId (Guid)` FK
-- `QuestionText (string)`
-- `Category (enum)` {SystemDesign, Coding, Behavioral, Cloud, Databases, DistributedSystems, Other}
-- `Difficulty (enum?)` {Easy, Medium, Hard}
+- `InterviewLogId (Guid)`
+- `QuestionText (string)` **required**
+- `Category (enum)`
+- `Difficulty (enum?)`
 - `Notes (string?)`
 
 Index:
 - `(InterviewLogId)`
 
-### 7.5 Tag (Optional)
-- `Id (Guid)`
-- `Name (string)` unique
+---
 
-Many-to-many:
-- `InterviewQuestionTag (InterviewQuestionId, TagId)`
+## 5) Enums (As Implemented)
+
+### 5.1 CandidateLevel
+`Junior, Mid, Senior, Lead, Staff`
+
+### 5.2 InterviewOutcome
+`Unknown(0), Proceeded, Rejected, Offered`
+
+### 5.3 QuestionCategory
+`SystemDesign, Coding, Behavioral, Cloud, Databases, DistributedSystems, Other`
+
+### 5.4 QuestionDifficulty
+`Easy, Medium, Hard`
 
 ---
 
-## 8) Pages (Blazor Web) — Build Order
+## 6) Application Contracts (DTOs) (As Implemented)
 
-### Phase 1 (MVP)
-1. **Login**
-2. **Dashboard**
-   - Quick search input
-   - Recently added logs
-3. **Clients**
-   - List + Create
-4. **Client Detail**
-   - ClientUnits list + Create ClientUnit
-   - Recent interview logs
-5. **Create Interview Log (Wizard)**
-   - Step 1: Select Client + ClientUnit
-   - Step 2: Interview date + Candidate level + Outcome
-   - Step 3: Add questions (repeatable list)
-   - Step 4: Reaction + Overall notes + Save
-6. **Search**
-   - Filters:
-     - Client
-     - ClientUnit
-     - Category
-     - Candidate level
-     - Outcome
-     - Date range
-     - Keyword (question text + notes)
-   - Results: paginated list
-7. **Interview Log Detail**
-   - View full log + questions
-   - Edit/Delete (based on permissions)
+### 6.1 Clients
+- `ClientListItemDto (Id, Name, Industry, Description)`
+- `ClientDetailDto (Id, Name, Industry, Description)`
+- `CreateClientRequest (Name, Industry?, Description?)`
+- `UpdateClientRequest (Name, Industry?, Description?)`
 
-### Phase 2 (Post-MVP)
-- Tags management UI
-- Assignments module
-- Moderation/flagging UI
-- Export UI
+### 6.2 Client Units
+- `ClientUnitListItemDto (Id, ClientId, TeamName?, PositionName?)`
+- `CreateClientUnitRequest (TeamName?, PositionName?)`
+- `UpdateClientUnitRequest (TeamName?, PositionName?)`
+
+### 6.3 Interview Logs
+- `InterviewQuestionDto (Id, QuestionText, Category, Difficulty?, Notes?)`
+- `InterviewLogDetailDto (Id, ClientId, ClientUnitId, CreatedByUserId, InterviewDate, CandidateLevel, Outcome, ReactionNotes?, OverallNotes?, IsInterviewerAnonymous, Questions[])`
+
+Create/Update requests:
+- `CreateInterviewQuestionRequest (Id?, QuestionText, Category, Difficulty?, Notes?)`
+- `CreateInterviewLogRequest (ClientId, ClientUnitId, InterviewDate, CandidateLevel, Outcome, ReactionNotes?, OverallNotes?, IsInterviewerAnonymous, Questions[])`
+- `UpdateInterviewLogRequest` has the same shape as create.
+
+Search:
+- `InterviewLogSearchRequest`
+  - Filters: `ClientId?`, `ClientUnitId?`, `Category?`, `CandidateLevel?`, `Outcome?`, `From?`, `To?`, `Keyword?`
+  - Paging: `Page` (default 1), `PageSize` (default 20)
+- `InterviewLogSearchItemDto (Id, ClientId, ClientUnitId, InterviewDate, CandidateLevel, Outcome, Snippet?)`
+- `PagedResult<T> (Items, TotalCount, Page, PageSize)`
+
+Paging behavior:
+- `Page < 1` becomes `1`
+- `PageSize <= 0` or `PageSize > 200` becomes `20`
 
 ---
 
-## 9) API Endpoints (REST)
+## 7) API Endpoints (As Implemented)
 
-Base routes (example):
+Base: API endpoints are under `/api/*`. Authentication endpoints are provided by `MapIdentityApi`.
 
-### Clients
-- `GET /api/clients`
-- `POST /api/clients`
-- `GET /api/clients/{id}`
-- `PUT /api/clients/{id}`
+### 7.1 Clients
+Group: `/api/clients`
 
-### ClientUnits
-- `GET /api/clients/{clientId}/units`
-- `POST /api/clients/{clientId}/units`
-- `PUT /api/units/{id}`
-- `GET /api/units/{id}`
+- `GET /api/clients/`
+  - Auth: `[Authorize]`
+  - Response: `200 OK` with `ClientListItemDto[]`
 
-### Interview Logs
+- `GET /api/clients/{id:guid}`
+  - Auth: `[Authorize]`
+  - Response:
+    - `200 OK` with `ClientDetailDto`
+    - `404 Not Found`
+
+- `POST /api/clients/`
+  - Auth: `[Authorize(Roles = "Admin")]`
+  - Body: `CreateClientRequest`
+  - Response: `201 Created` with `{ id }`
+
+- `PUT /api/clients/{id:guid}`
+  - Auth: `[Authorize(Roles = "Admin")]`
+  - Body: `UpdateClientRequest`
+  - Response:
+    - `204 No Content`
+    - `404 Not Found`
+
+### 7.2 Client Units
+- `GET /api/clients/{clientId:guid}/units`
+  - Auth: `[Authorize]`
+  - Response: `200 OK` with `ClientUnitListItemDto[]`
+
+- `POST /api/clients/{clientId:guid}/units`
+  - Auth: `[Authorize(Roles = "Admin")]`
+  - Body: `CreateClientUnitRequest`
+  - Response: `201 Created` with `{ id }` and location `/api/units/{id}`
+
+- `GET /api/units/{id:guid}`
+  - Auth: `[Authorize]`
+  - Response:
+    - `200 OK` with `ClientUnitListItemDto`
+    - `404 Not Found`
+
+- `PUT /api/units/{id:guid}`
+  - Auth: `[Authorize(Roles = "Admin")]`
+  - Body: `UpdateClientUnitRequest`
+  - Response:
+    - `204 No Content`
+    - `404 Not Found`
+
+### 7.3 Interview Logs
 - `POST /api/interview-logs`
-- `GET /api/interview-logs/{id}`
-- `PUT /api/interview-logs/{id}`
-- `DELETE /api/interview-logs/{id}`
-- `GET /api/interview-logs/search?...` (paged + filters)
+  - Auth: `[Authorize]`
+  - Body: `CreateInterviewLogRequest`
+  - Response:
+    - `201 Created` with `{ id }`
+    - `401 Unauthorized` (if user id claim is missing)
 
-### Tags (optional)
-- `GET /api/tags`
-- `POST /api/tags`
+- `GET /api/interview-logs/{id:guid}`
+  - Auth: `[Authorize]`
+  - Response:
+    - `200 OK` with `InterviewLogDetailDto`
+    - `404 Not Found`
 
----
+- `PUT /api/interview-logs/{id:guid}`
+  - Auth: `[Authorize]`
+  - Body: `UpdateInterviewLogRequest`
+  - Response:
+    - `204 No Content` (success)
+    - `401 Unauthorized` (if user id claim is missing)
+    - `403 Forbid` (not owner, not admin, OR log not found)
 
-## 10) Authorization Rules (MVP)
+- `DELETE /api/interview-logs/{id:guid}`
+  - Auth: `[Authorize]`
+  - Response:
+    - `204 No Content` (success)
+    - `401 Unauthorized` (if user id claim is missing)
+    - `403 Forbid` (not owner, not admin, OR log not found)
 
-- **Member**
-  - Create interview logs
-  - Edit/Delete **own** logs
-  - View/search all logs (internal tool)
-  - Create clients/units (optional: either allow or restrict to Admin)
+- `GET /api/interview-logs/search?...`
+  - Auth: `[Authorize]`
+  - Query (from `InterviewLogSearchRequest`):
+    - `ClientId`, `ClientUnitId`, `Category`, `CandidateLevel`, `Outcome`, `From`, `To`, `Keyword`, `Page`, `PageSize`
+  - Response: `200 OK` with `PagedResult<InterviewLogSearchItemDto>`
 
-- **Admin**
-  - Full access
-  - Manage clients/units/tags
-  - Edit/Delete any log
-  - Manage users/roles (optional in MVP)
-
----
-
-## 11) Acceptance Criteria (MVP Done)
-
-1. Users can log in/out.
-2. Users can create a Client and at least one ClientUnit.
-3. Users can create an Interview Log with multiple questions.
-4. Search supports filters (client, unit, category, date range, keyword) and returns results.
-5. Client detail shows ClientUnits and latest logs.
-6. Members can only edit/delete their own logs; Admin can manage all logs.
-
----
-
-## 12) Step-by-step Implementation Plan (Copilot Task List)
-
-### Step 1 — Bootstrap Solution
-- Create projects with required references.
-- Configure DI and configuration files.
-- Set up PostgreSQL connection.
-- Add EF Core migrations.
-- Add Identity:
-  - Seed roles: `Admin`, `Member`
-  - Seed an initial admin user (dev only)
-
-### Step 2 — Domain + Infrastructure
-- Implement entities and enums in Domain.
-- Implement DbContext and mappings in Infrastructure.
-- Add constraints and indexes.
-- Implement repositories (or use DbContext directly in Application for MVP).
-
-### Step 3 — Application Layer Use Cases
-- Create DTOs and request/response models.
-- Implement use cases:
-  - Clients CRUD
-  - ClientUnits CRUD
-  - InterviewLog create/update/delete/get
-  - Search interview logs (paged)
-
-### Step 4 — API Layer
-- Implement controllers/minimal APIs.
-- Add authentication & authorization.
-- Add global exception handling and validation responses.
-
-### Step 5 — Blazor Web
-- Implement pages in the build order above.
-- Use HttpClient typed client to call the API.
-- Add basic UI components:
-  - Client selector
-  - ClientUnit selector
-  - Question list editor (add/remove)
-  - Search filters + results
-
-### Step 6 — Polishing
-- Audit fields auto-fill.
-- Validation messages.
-- Logging (Serilog).
-- Basic responsive styling.
+Search semantics:
+- `Category`: returns logs where **any question** has that category.
+- `Keyword`: case-insensitive substring search (PostgreSQL `ILIKE`) across:
+  - `ReactionNotes`, `OverallNotes`, `QuestionText`, `Question Notes`
 
 ---
 
-## 13) Privacy Guidelines
-- Interviewer full name should be optional; allow anonymity by default.
-- Avoid storing client confidential information; focus on questions/topics and general feedback.
+## 8) Error Handling (As Implemented)
+
+Global exception middleware is registered via `app.UseApiExceptionHandling()`.
+
+Behavior:
+- `DbUpdateException` → `409 Conflict` with `application/problem+json`
+- `InvalidOperationException` → `400 Bad Request` with `application/problem+json`
+- Any other exception → `500 Internal Server Error` with `application/problem+json`
+
+Endpoints otherwise return explicit results (`404`, `401`, `403`, etc.) as described above.
 
 ---
 
-## 14) Short Copilot Prompt (One Paragraph)
+## 9) Data & Persistence (As Implemented)
 
-Build an internal system called InterviewAtlas with .NET (API + Blazor Web) using ASP.NET Core Identity, EF Core, and PostgreSQL. Model hierarchy: Client → ClientUnit (single entity representing both team and position) → InterviewLogs. Users can CRUD Clients and ClientUnits, create InterviewLogs with multiple Questions (category/difficulty), and search logs with filters (client, unit, category, candidate level, outcome, date range, keyword). Members can edit/delete only their own logs; Admin can manage everything. Include migrations, role seeding, and a dashboard + search UI.
+- EF Core DbContext: `AppDbContext` (inherits from `IdentityDbContext<ApplicationUser>`)
+- Provider: **Npgsql / PostgreSQL**
+- Connection string key: `ConnectionStrings:Default`
+- Migration apply on startup: `ApplyMigrationsAsync()` is called in API startup.
 
+Delete behaviors:
+- Client → Units: Cascade
+- Client → Logs: Cascade
+- ClientUnit → Logs: Restrict (cannot delete a unit if logs exist)
+- InterviewLog → Questions: Cascade
+
+---
+
+## 10) Known Gaps / Differences vs Original “Wishlist” Spec
+
+These items are **not implemented** in the current code and should be treated as future work:
+- Tags (Tag entity + many-to-many on questions + endpoints/UI)
+- Assignments module (“who worked where and when”)
+- Moderation/flagging
+- Export (PDF/CSV)
+- Full-text indexing/search (beyond current ILIKE)
+
+Also note current behavior details:
+- `ClientUnit` is represented as `(TeamName?, PositionName?)`, not a single `Name`.
+- `InterviewLog.ClientUnitId` is required (not nullable).
+- Interview log update currently:
+  - Updates existing questions when `Id` is provided
+  - Adds new questions when `Id` is null
+  - Does **not** remove questions that are omitted from the update request
+
+---
+
+## 11) Acceptance Criteria (Current MVP)
+
+1. In Development, the API seeds `Admin`/`Member` users; authentication uses Identity endpoints.
+2. Authenticated users can list and view clients.
+3. Admin users can create/update clients.
+4. Authenticated users can list/view client units.
+5. Admin users can create/update client units.
+6. Authenticated users can create interview logs with questions.
+7. Authenticated users can search interview logs with paging and filters.
+8. Users can update/delete their own logs; Admin can update/delete any log.
+
+---
+
+## 12) Future Enhancements (Optional)
+
+If you want to extend beyond the current codebase:
+- Add `ClientUnit.DisplayName` (computed) or migrate to a single `Name` field.
+- Add Tags (entity + autocomplete) and tag filtering.
+- Improve update semantics for questions (support delete/replace).
+- Return `404 Not Found` for missing logs on update/delete (instead of current `403`).
+- Add UI pages described in the original spec (Dashboard, Client Detail, Wizard create flow, etc.).

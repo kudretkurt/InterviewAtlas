@@ -10,12 +10,12 @@ public sealed class InterviewLog : AuditableEntity
     public Guid ClientId { get; set; }
     public Client Client { get; set; } = null!;
 
-    public Guid? ClientUnitId { get; set; }
-    public ClientUnit? ClientUnit { get; set; }
+    public Guid ClientUnitId { get; set; }
+    public ClientUnit ClientUnit { get; set; } = null!;
 
     public string CreatedByUserId { get; set; } = string.Empty;
 
-    public DateTime InterviewDate { get; set; }
+    public DateOnly InterviewDate { get; set; }
 
     public CandidateLevel CandidateLevel { get; set; }
     public InterviewOutcome Outcome { get; set; }

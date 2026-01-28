@@ -28,12 +28,12 @@
 <div class="mb-3">
     <label class="form-label">Client Unit</label>
     <select class="form-select" @bind="SelectedClientUnitId">
-        <option value="">(Unknown)</option>
+        <option value="">-- Select --</option>
         @if (Units is not null)
         {
             @foreach (var u in Units)
             {
-                <option value="@u.Id">@u.Name</option>
+                <option value="@u.Id">@FormatUnit(u)</option>
             }
         }
     </select>
@@ -149,6 +149,7 @@
 
     private sealed class EditableQuestion
     {
+        public Guid? Id { get; set; }
         public string QuestionText { get; set; } = "";
         public QuestionCategory Category { get; set; } = QuestionCategory.Coding;
         public QuestionDifficulty? Difficulty { get; set; }
@@ -168,7 +169,7 @@
 
         Units = await Api.GetUnitsAsync(SelectedClientId);
 
-        InterviewDate = DateOnly.FromDateTime(Log.InterviewDate);
+        InterviewDate = Log.InterviewDate;
         CandidateLevel = Log.CandidateLevel;
         Outcome = Log.Outcome;
         ReactionNotes = Log.ReactionNotes;
@@ -178,6 +179,7 @@
         Questions = Log.Questions
             .Select(q => new EditableQuestion
             {
+                Id = q.Id,
                 QuestionText = q.QuestionText,
                 Category = q.Category,
                 Difficulty = q.Difficulty,
@@ -204,15 +206,21 @@
     {
         Error = null;
 
+        if (SelectedClientUnitId is null)
+        {
+            Error = "Client unit is required.";
+            return;
+        }
+
         var questions = Questions
             .Where(q => !string.IsNullOrWhiteSpace(q.QuestionText))
-            .Select(q => new CreateInterviewQuestionRequest(q.QuestionText, q.Category, q.Difficulty, q.Notes))
+            .Select(q => new CreateInterviewQuestionRequest(q.Id, q.QuestionText, q.Category, q.Difficulty, q.Notes))
             .ToList();
 
         var req = new UpdateInterviewLogRequest(
             SelectedClientId,
-            SelectedClientUnitId,
-            InterviewDate.ToDateTime(TimeOnly.MinValue),
+            SelectedClientUnitId.Value,
+            InterviewDate,
             CandidateLevel,
             Outcome,
             ReactionNotes,
@@ -241,6 +249,20 @@
     private void Cancel()
     {
         Nav.NavigateTo($"/interview-logs/{Id}");
+    }
+
+    private static string FormatUnit(ClientUnitListItemDto u)
+    {
+        var team = u.TeamName?.Trim();
+        var pos = u.PositionName?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(team) && !string.IsNullOrWhiteSpace(pos))
+            return $"{team} / {pos}";
+
+        if (!string.IsNullOrWhiteSpace(team)) return team;
+        if (!string.IsNullOrWhiteSpace(pos)) return pos;
+
+        return u.Id.ToString();
     }
 
 }

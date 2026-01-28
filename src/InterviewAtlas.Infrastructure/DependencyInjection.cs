@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace InterviewAtlas.Infrastructure;
 
@@ -17,7 +18,14 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default")
                                ?? throw new InvalidOperationException("Connection string 'Default' not found.");
 
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+
+        services.AddDbContext<AppDbContext>(opt =>
+        {
+            opt.UseNpgsql(connectionString);
+            opt.EnableSensitiveDataLogging();
+            opt.EnableDetailedErrors();
+            opt.LogTo(Console.WriteLine, LogLevel.Information);
+        });
 
         services
             .AddIdentityCore<ApplicationUser>(options => { options.User.RequireUniqueEmail = true; })

@@ -4,7 +4,7 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
-<Guard />
+<Guard/>
 
 <h1>Interview Log</h1>
 
@@ -19,7 +19,7 @@ else
         <button class="btn btn-outline-danger" @onclick="DeleteAsync" disabled="@IsBusy">Delete</button>
     </div>
 
-    <p><b>Date:</b> @Log.InterviewDate.ToShortDateString()</p>
+    <p><b>Date:</b> @Log.InterviewDate.ToString("yyyy-MM-dd")</p>
     <p><b>Level:</b> @Log.CandidateLevel</p>
     <p><b>Outcome:</b> @Log.Outcome</p>
 
@@ -71,7 +71,7 @@ else
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
     }
 
@@ -103,7 +103,7 @@ else
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
         finally
         {

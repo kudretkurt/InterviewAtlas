@@ -1,17 +1,16 @@
 namespace InterviewAtlas.Web.Api;
 
 /// <summary>
-/// Very small auth state helper for the Web UI.
-/// We don't wire full Blazor authentication state yet; instead we probe the API (cookie-based auth).
+///     Very small auth state helper for the Web UI.
+///     We don't wire full Blazor authentication state yet; instead we probe the API (cookie-based auth).
 /// </summary>
 public sealed class AuthState
 {
+    public bool IsAuthenticated { get; private set; }
     public event Action? StateChanged;
 
-    public bool IsAuthenticated { get; private set; }
-
     /// <summary>
-    /// Checks if the current request has a valid auth cookie by probing an auth-protected API endpoint.
+    ///     Checks if the current request has a valid auth cookie by probing an auth-protected API endpoint.
     /// </summary>
     public async Task<bool> RefreshAsync(ApiClient api, CancellationToken ct = default)
     {

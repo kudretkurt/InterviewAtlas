@@ -7,7 +7,7 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
-<Guard />
+<Guard/>
 
 <h1>Create Interview Log</h1>
 
@@ -33,12 +33,12 @@
     <div class="mb-3">
         <label class="form-label">Client Unit</label>
         <select class="form-select" @bind="SelectedClientUnitId">
-            <option value="">(Unknown)</option>
+            <option value="">-- Select --</option>
             @if (Units is not null)
             {
                 @foreach (var u in Units)
                 {
-                    <option value="@u.Id">@u.Name</option>
+                    <option value="@u.Id">@FormatUnit(u)</option>
                 }
             }
         </select>
@@ -178,7 +178,7 @@
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
     }
 
@@ -192,7 +192,7 @@
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
     }
 
@@ -210,15 +210,21 @@
             return;
         }
 
+        if (SelectedClientUnitId is null)
+        {
+            Error = "Client unit is required.";
+            return;
+        }
+
         var questions = Questions
             .Where(q => !string.IsNullOrWhiteSpace(q.QuestionText))
-            .Select(q => new CreateInterviewQuestionRequest(q.QuestionText, q.Category, q.Difficulty, q.Notes))
+            .Select(q => new CreateInterviewQuestionRequest(null, q.QuestionText, q.Category, q.Difficulty, q.Notes))
             .ToList();
 
         var req = new CreateInterviewLogRequest(
             SelectedClientId.Value,
-            SelectedClientUnitId,
-            InterviewDate.ToDateTime(TimeOnly.MinValue),
+            SelectedClientUnitId.Value,
+            InterviewDate,
             CandidateLevel,
             Outcome,
             ReactionNotes,
@@ -240,12 +246,26 @@
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    private static string FormatUnit(ClientUnitListItemDto u)
+    {
+        var team = u.TeamName?.Trim();
+        var pos = u.PositionName?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(team) && !string.IsNullOrWhiteSpace(pos))
+            return $"{team} / {pos}";
+
+        if (!string.IsNullOrWhiteSpace(team)) return team;
+        if (!string.IsNullOrWhiteSpace(pos)) return pos;
+
+        return u.Id.ToString();
     }
 
 }

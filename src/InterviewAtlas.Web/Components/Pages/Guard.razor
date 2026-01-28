@@ -7,6 +7,7 @@
    If API returns 401/403, we'll redirect to /login and keep menu hidden. *@
 
 @code {
+
     protected override async Task OnInitializedAsync()
     {
         // If we already know we're authenticated, don't probe.
@@ -17,13 +18,14 @@
             await Auth.RefreshAsync(Api);
             if (!Auth.IsAuthenticated)
             {
-                Nav.NavigateTo("/login", forceLoad: true);
+                Nav.NavigateTo("/login", true);
             }
         }
         catch (UnauthorizedException)
         {
             Auth.MarkLoggedOut();
-            Nav.NavigateTo("/login", forceLoad: true);
+            Nav.NavigateTo("/login", true);
         }
     }
+
 }

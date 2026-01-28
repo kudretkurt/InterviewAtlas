@@ -13,8 +13,9 @@
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
     }
+
 }
 

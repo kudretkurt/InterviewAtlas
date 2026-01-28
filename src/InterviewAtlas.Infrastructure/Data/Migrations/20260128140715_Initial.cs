@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace InterviewAtlas.Infrastructure.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialIdentityAndDomain : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -181,9 +181,8 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     ClientId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Name = table.Column<string>(type: "text", nullable: false),
-                    UnitType = table.Column<int>(type: "integer", nullable: true),
-                    Description = table.Column<string>(type: "text", nullable: true),
+                    TeamName = table.Column<string>(type: "text", nullable: true),
+                    PositionName = table.Column<string>(type: "text", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     CreatedBy = table.Column<string>(type: "text", nullable: true),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -208,7 +207,7 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                     ClientId = table.Column<Guid>(type: "uuid", nullable: false),
                     ClientUnitId = table.Column<Guid>(type: "uuid", nullable: true),
                     CreatedByUserId = table.Column<string>(type: "text", nullable: false),
-                    InterviewDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    InterviewDate = table.Column<DateOnly>(type: "date", nullable: false),
                     CandidateLevel = table.Column<int>(type: "integer", nullable: false),
                     Outcome = table.Column<int>(type: "integer", nullable: false),
                     ReactionNotes = table.Column<string>(type: "text", nullable: true),
@@ -306,9 +305,9 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_ClientUnits_ClientId_Name",
+                name: "IX_ClientUnits_ClientId_TeamName_PositionName",
                 table: "ClientUnits",
-                columns: new[] { "ClientId", "Name" },
+                columns: new[] { "ClientId", "TeamName", "PositionName" },
                 unique: true);
 
             migrationBuilder.CreateIndex(

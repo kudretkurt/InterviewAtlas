@@ -1,5 +1,4 @@
 ﻿using InterviewAtlas.Domain.Common;
-using InterviewAtlas.Domain.Enums;
 
 namespace InterviewAtlas.Domain.Entities;
 
@@ -10,9 +9,9 @@ public sealed class ClientUnit : AuditableEntity
     public Guid ClientId { get; set; }
     public Client Client { get; set; } = null!;
 
-    public string Name { get; set; } = string.Empty;
-    public UnitType? UnitType { get; set; }
-    public string? Description { get; set; }
+
+    public string? TeamName { get; set; }
+    public string? PositionName { get; set; }
 
     public ICollection<InterviewLog> InterviewLogs { get; set; } = new List<InterviewLog>();
 }

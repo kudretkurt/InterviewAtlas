@@ -23,6 +23,7 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser>
         {
             b.ToTable("Clients");
             b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
             b.Property(x => x.Name).IsRequired();
             b.HasIndex(x => x.Name).IsUnique();
 
@@ -41,23 +42,29 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser>
         {
             b.ToTable("ClientUnits");
             b.HasKey(x => x.Id);
-            b.Property(x => x.Name).IsRequired();
+            b.Property(x => x.Id).ValueGeneratedNever();
 
-            b.HasIndex(x => new { x.ClientId, x.Name }).IsUnique();
+            b.HasIndex(x => new { x.ClientId, x.TeamName, x.PositionName }).IsUnique();
 
             b.HasMany(x => x.InterviewLogs)
                 .WithOne(x => x.ClientUnit)
                 .HasForeignKey(x => x.ClientUnitId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<InterviewLog>(b =>
         {
             b.ToTable("InterviewLogs");
             b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
 
             b.Property(x => x.CreatedByUserId).IsRequired();
-            b.Property(x => x.InterviewDate).IsRequired();
+
+            // Date-only (no time zone) semantics
+            b.Property(x => x.InterviewDate)
+                .IsRequired()
+                .HasColumnType("date");
+
             b.Property(x => x.IsInterviewerAnonymous).HasDefaultValue(true);
 
             b.HasIndex(x => new { x.ClientId, x.ClientUnitId, x.InterviewDate });
@@ -72,6 +79,7 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser>
         {
             b.ToTable("InterviewQuestions");
             b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
 
             b.Property(x => x.QuestionText).IsRequired();
 

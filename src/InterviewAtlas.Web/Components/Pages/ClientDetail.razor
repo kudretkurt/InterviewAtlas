@@ -3,7 +3,6 @@
 @using InterviewAtlas.Application.ClientUnits
 @using InterviewAtlas.Application.Common
 @using InterviewAtlas.Application.InterviewLogs
-@using InterviewAtlas.Domain.Enums
 @using InterviewAtlas.Web.Api
 @inject ApiClient Api
 @inject NavigationManager Nav
@@ -28,22 +27,12 @@ else
     <div class="border rounded p-3 mb-3">
         <h4>Create Unit</h4>
         <div class="mb-2">
-            <label class="form-label">Name</label>
-            <input class="form-control" @bind="NewUnitName"/>
+            <label class="form-label">Team Name</label>
+            <input class="form-control" @bind="NewTeamName"/>
         </div>
         <div class="mb-2">
-            <label class="form-label">Unit Type</label>
-            <select class="form-select" @bind="NewUnitType">
-                <option value="">(none)</option>
-                @foreach (var v in Enum.GetValues<UnitType>())
-                {
-                    <option value="@v">@v</option>
-                }
-            </select>
-        </div>
-        <div class="mb-2">
-            <label class="form-label">Description</label>
-            <textarea class="form-control" @bind="NewUnitDescription"></textarea>
+            <label class="form-label">Position Name</label>
+            <input class="form-control" @bind="NewPositionName"/>
         </div>
 
         <button class="btn btn-primary" @onclick="CreateUnitAsync" disabled="@IsCreatingUnit">Create</button>
@@ -62,8 +51,8 @@ else
         <table class="table table-striped">
             <thead>
             <tr>
-                <th>Name</th>
-                <th>Type</th>
+                <th>Team</th>
+                <th>Position</th>
                 <th></th>
             </tr>
             </thead>
@@ -71,8 +60,8 @@ else
             @foreach (var u in Units)
             {
                 <tr>
-                    <td>@u.Name</td>
-                    <td>@u.UnitType</td>
+                    <td>@u.TeamName</td>
+                    <td>@u.PositionName</td>
                     <td>
                         <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUnit(u.Id)">Edit</button>
                     </td>
@@ -110,7 +99,7 @@ else
             @foreach (var l in RecentLogs.Items)
             {
                 <tr>
-                    <td>@l.InterviewDate.ToShortDateString()</td>
+                    <td>@l.InterviewDate.ToString("yyyy-MM-dd")</td>
                     <td>@l.CandidateLevel</td>
                     <td>@l.Outcome</td>
                     <td>
@@ -130,9 +119,8 @@ else
     private IReadOnlyList<ClientUnitListItemDto>? Units { get; set; }
     private PagedResult<InterviewLogSearchItemDto>? RecentLogs { get; set; }
 
-    private string NewUnitName { get; set; } = "";
-    private UnitType? NewUnitType { get; set; }
-    private string? NewUnitDescription { get; set; }
+    private string? NewTeamName { get; set; }
+    private string? NewPositionName { get; set; }
     private bool IsCreatingUnit;
     private string? UnitError;
 
@@ -176,25 +164,24 @@ else
     private async Task CreateUnitAsync()
     {
         UnitError = null;
-        if (string.IsNullOrWhiteSpace(NewUnitName))
+        if (string.IsNullOrWhiteSpace(NewTeamName) && string.IsNullOrWhiteSpace(NewPositionName))
         {
-            UnitError = "Name is required.";
+            UnitError = "Team Name or Position Name is required.";
             return;
         }
 
         IsCreatingUnit = true;
         try
         {
-            var id = await Api.CreateUnitAsync(ClientId, new CreateClientUnitRequest(NewUnitName, NewUnitType, NewUnitDescription));
+            var id = await Api.CreateUnitAsync(ClientId, new CreateClientUnitRequest(NewTeamName, NewPositionName));
             if (id is null)
             {
                 UnitError = "Create failed (need Admin).";
                 return;
             }
 
-            NewUnitName = "";
-            NewUnitType = null;
-            NewUnitDescription = null;
+            NewTeamName = null;
+            NewPositionName = null;
 
             Units = await Api.GetUnitsAsync(ClientId);
         }

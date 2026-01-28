@@ -4,7 +4,7 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
-<Guard />
+<Guard/>
 
 <h1>Clients</h1>
 
@@ -52,7 +52,7 @@ else
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
     }
 

@@ -1,7 +1,7 @@
 ﻿@implements IDisposable
 
-@inherits LayoutComponentBase
 @using InterviewAtlas.Web.Api
+@inherits LayoutComponentBase
 @inject AuthState Auth
 
 <div class="page">
@@ -30,15 +30,20 @@
 </div>
 
 @code {
+
     protected override void OnInitialized()
     {
         Auth.StateChanged += OnAuthStateChanged;
     }
 
-    private void OnAuthStateChanged() => InvokeAsync(StateHasChanged);
+    private void OnAuthStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
 
     public void Dispose()
     {
         Auth.StateChanged -= OnAuthStateChanged;
     }
+
 }

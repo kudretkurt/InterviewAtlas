@@ -6,7 +6,7 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
-<Guard />
+<Guard/>
 
 <h1>Search</h1>
 
@@ -58,7 +58,7 @@ else
         @foreach (var r in Results.Items)
         {
             <tr>
-                <td>@r.InterviewDate.ToShortDateString()</td>
+                <td>@r.InterviewDate.ToString("yyyy-MM-dd")</td>
                 <td>@r.CandidateLevel</td>
                 <td>@r.Outcome</td>
                 <td>
@@ -92,7 +92,7 @@ else
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
     }
 
@@ -124,7 +124,7 @@ else
         }
         catch (UnauthorizedException)
         {
-            Nav.NavigateTo("/unauthorized", forceLoad: true);
+            Nav.NavigateTo("/unauthorized", true);
         }
     }
 

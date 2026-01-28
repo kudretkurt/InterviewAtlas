@@ -12,9 +12,9 @@ public sealed record InterviewQuestionDto(
 public sealed record InterviewLogDetailDto(
     Guid Id,
     Guid ClientId,
-    Guid? ClientUnitId,
+    Guid ClientUnitId,
     string CreatedByUserId,
-    DateTime InterviewDate,
+    DateOnly InterviewDate,
     CandidateLevel CandidateLevel,
     InterviewOutcome Outcome,
     string? ReactionNotes,
@@ -23,6 +23,7 @@ public sealed record InterviewLogDetailDto(
     IReadOnlyList<InterviewQuestionDto> Questions);
 
 public sealed record CreateInterviewQuestionRequest(
+    Guid? Id,
     string QuestionText,
     QuestionCategory Category,
     QuestionDifficulty? Difficulty,
@@ -30,8 +31,8 @@ public sealed record CreateInterviewQuestionRequest(
 
 public sealed record CreateInterviewLogRequest(
     Guid ClientId,
-    Guid? ClientUnitId,
-    DateTime InterviewDate,
+    Guid ClientUnitId,
+    DateOnly InterviewDate,
     CandidateLevel CandidateLevel,
     InterviewOutcome Outcome,
     string? ReactionNotes,
@@ -41,8 +42,8 @@ public sealed record CreateInterviewLogRequest(
 
 public sealed record UpdateInterviewLogRequest(
     Guid ClientId,
-    Guid? ClientUnitId,
-    DateTime InterviewDate,
+    Guid ClientUnitId,
+    DateOnly InterviewDate,
     CandidateLevel CandidateLevel,
     InterviewOutcome Outcome,
     string? ReactionNotes,
@@ -56,8 +57,8 @@ public sealed record InterviewLogSearchRequest(
     QuestionCategory? Category,
     CandidateLevel? CandidateLevel,
     InterviewOutcome? Outcome,
-    DateTime? From,
-    DateTime? To,
+    DateOnly? From,
+    DateOnly? To,
     string? Keyword,
     int Page = 1,
     int PageSize = 20);
@@ -65,8 +66,8 @@ public sealed record InterviewLogSearchRequest(
 public sealed record InterviewLogSearchItemDto(
     Guid Id,
     Guid ClientId,
-    Guid? ClientUnitId,
-    DateTime InterviewDate,
+    Guid ClientUnitId,
+    DateOnly InterviewDate,
     CandidateLevel CandidateLevel,
     InterviewOutcome Outcome,
     string? Snippet);

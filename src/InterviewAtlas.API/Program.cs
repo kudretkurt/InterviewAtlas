@@ -3,12 +3,12 @@ using InterviewAtlas.API.Extensions;
 using InterviewAtlas.Infrastructure;
 using InterviewAtlas.Infrastructure.Data;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var dpKeysPath = builder.Environment.IsDevelopment()
-    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InterviewAtlas", "dpkeys")
+    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InterviewAtlas",
+        "dpkeys")
     : "/var/dpkeys";
 
 builder.Services

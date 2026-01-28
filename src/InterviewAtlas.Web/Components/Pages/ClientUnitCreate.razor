@@ -1,0 +1,119 @@
+@page "/units/create"
+@using InterviewAtlas.Application.Clients
+@using InterviewAtlas.Application.ClientUnits
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<Guard/>
+
+<h1>Create Client Unit</h1>
+
+@if (Clients is null)
+{
+    <p>Loading clients...</p>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">Client</label>
+        <select class="form-select" @bind="SelectedClientId">
+            <option value="">-- select client --</option>
+            @foreach (var c in Clients)
+            {
+                <option value="@c.Id">@c.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Team Name</label>
+        <input class="form-control" @bind="TeamName"/>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Position Name</label>
+        <input class="form-control" @bind="PositionName"/>
+    </div>
+
+    <button class="btn btn-primary" @onclick="SaveAsync" disabled="@IsBusy">Save</button>
+    <button class="btn btn-link" @onclick="Cancel" disabled="@IsBusy">Cancel</button>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="alert alert-danger mt-3">@Error</div>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] public Guid? ClientId { get; set; }
+
+    private IReadOnlyList<ClientListItemDto>? Clients;
+
+    private Guid? SelectedClientId { get; set; }
+    private string? TeamName { get; set; }
+    private string? PositionName { get; set; }
+
+    private bool IsBusy;
+    private string? Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Clients = await Api.GetClientsAsync();
+            SelectedClientId = ClientId;
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        Error = null;
+
+        if (SelectedClientId is null || SelectedClientId == Guid.Empty)
+        {
+            Error = "Client is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(TeamName) && string.IsNullOrWhiteSpace(PositionName))
+        {
+            Error = "Team Name or Position Name is required.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var id = await Api.CreateUnitAsync(SelectedClientId.Value, new CreateClientUnitRequest(TeamName, PositionName));
+            if (id is null)
+            {
+                Error = "Create failed (need Admin).";
+                return;
+            }
+
+            Nav.NavigateTo($"/clients/{SelectedClientId.Value}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        if (SelectedClientId is not null && SelectedClientId != Guid.Empty)
+        {
+            Nav.NavigateTo($"/clients/{SelectedClientId}");
+            return;
+        }
+
+        Nav.NavigateTo("/clients");
+    }
+
+}
+

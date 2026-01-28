@@ -73,15 +73,11 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
-                    b.Property<string>("Description")
+                    b.Property<string>("PositionName")
                         .HasColumnType("text");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
+                    b.Property<string>("TeamName")
                         .HasColumnType("text");
-
-                    b.Property<int?>("UnitType")
-                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -91,7 +87,7 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClientId", "Name")
+                    b.HasIndex("ClientId", "TeamName", "PositionName")
                         .IsUnique();
 
                     b.ToTable("ClientUnits", (string)null);
@@ -109,7 +105,7 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("ClientUnitId")
+                    b.Property<Guid>("ClientUnitId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
@@ -122,8 +118,8 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTime>("InterviewDate")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<DateOnly>("InterviewDate")
+                        .HasColumnType("date");
 
                     b.Property<bool>("IsInterviewerAnonymous")
                         .ValueGeneratedOnAdd()
@@ -413,7 +409,8 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
                     b.HasOne("InterviewAtlas.Domain.Entities.ClientUnit", "ClientUnit")
                         .WithMany("InterviewLogs")
                         .HasForeignKey("ClientUnitId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Client");
 

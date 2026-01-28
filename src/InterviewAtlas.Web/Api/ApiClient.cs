@@ -1,8 +1,8 @@
-﻿using InterviewAtlas.Application.Clients;
+﻿using System.Net;
+using InterviewAtlas.Application.Clients;
 using InterviewAtlas.Application.ClientUnits;
 using InterviewAtlas.Application.Common;
 using InterviewAtlas.Application.InterviewLogs;
-using Microsoft.Extensions.Logging;
 
 namespace InterviewAtlas.Web.Api;
 
@@ -19,7 +19,7 @@ public sealed class ApiClient
 
     private static void ThrowIfUnauthorized(HttpResponseMessage resp)
     {
-        if (resp.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+        if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             throw new UnauthorizedException();
     }
 
@@ -28,7 +28,7 @@ public sealed class ApiClient
         using var resp = await _http.GetAsync(requestUri, ct);
         ThrowIfUnauthorized(resp);
         resp.EnsureSuccessStatusCode();
-        return await resp.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
+        return await resp.Content.ReadFromJsonAsync<T>(ct);
     }
 
     // Auth
@@ -128,19 +128,23 @@ public sealed class ApiClient
     public async Task<PagedResult<InterviewLogSearchItemDto>?> SearchInterviewLogsAsync(
         InterviewLogSearchRequest request, CancellationToken ct = default)
     {
-        var url = "/api/interview-logs/search" + QueryString.Create(new Dictionary<string, string?>
+        // Only include query params that actually have values.
+        var qs = new Dictionary<string, string?>
         {
             ["ClientId"] = request.ClientId?.ToString(),
             ["ClientUnitId"] = request.ClientUnitId?.ToString(),
             ["Category"] = request.Category?.ToString(),
             ["CandidateLevel"] = request.CandidateLevel?.ToString(),
             ["Outcome"] = request.Outcome?.ToString(),
-            ["From"] = request.From?.ToString("O"),
-            ["To"] = request.To?.ToString("O"),
+            ["From"] = request.From?.ToString("yyyy-MM-dd"),
+            ["To"] = request.To?.ToString("yyyy-MM-dd"),
             ["Keyword"] = request.Keyword,
             ["Page"] = request.Page.ToString(),
             ["PageSize"] = request.PageSize.ToString()
-        }).ToUriComponent();
+        };
+
+        var url = "/api/interview-logs/search" +
+                  QueryString.Create(qs.Where(kvp => !string.IsNullOrWhiteSpace(kvp.Value))).ToUriComponent();
 
         return await GetJsonOrUnauthorizedAsync<PagedResult<InterviewLogSearchItemDto>>(url, ct);
     }

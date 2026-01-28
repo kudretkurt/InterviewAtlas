@@ -80,7 +80,7 @@ internal sealed class InterviewLogService : IInterviewLogService
     {
         var log = await _db.InterviewLogs
             .Include(l => l.Questions)
-            .SingleOrDefaultAsync(l => l.Id == id, ct);
+            .FirstOrDefaultAsync(l => l.Id == id, ct);
 
         if (log is null) return false;
         if (!isAdmin && !string.Equals(log.CreatedByUserId, userId, StringComparison.Ordinal)) return false;
@@ -96,11 +96,23 @@ internal sealed class InterviewLogService : IInterviewLogService
         log.UpdatedAt = DateTime.UtcNow;
         log.UpdatedBy = userId;
 
-        // Replace questions (simple MVP approach)
-        _db.InterviewQuestions.RemoveRange(log.Questions);
-        log.Questions.Clear();
-
         foreach (var q in request.Questions)
+        {
+            if (q.Id.HasValue)
+            {
+                var existing = log.Questions.Single(t => t.Id == q.Id);
+
+                existing.QuestionText = q.QuestionText;
+                existing.Category = q.Category;
+                existing.Difficulty = q.Difficulty;
+                existing.Notes = q.Notes;
+                existing.UpdatedAt = DateTime.UtcNow;
+                existing.UpdatedBy = userId;
+
+                continue;
+            }
+
+            // New question
             log.Questions.Add(new InterviewQuestion
             {
                 Id = Guid.NewGuid(),
@@ -112,6 +124,7 @@ internal sealed class InterviewLogService : IInterviewLogService
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = userId
             });
+        }
 
         await _db.SaveChangesAsync(ct);
         return true;

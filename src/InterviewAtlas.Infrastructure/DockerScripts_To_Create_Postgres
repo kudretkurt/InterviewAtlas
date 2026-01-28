@@ -1,0 +1,12 @@
+docker run -d \
+  --name interviewatlas-db \
+  -e POSTGRES_DB=InterviewAtlas \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=postgres \
+  -p 5432:5432 \
+  -v interviewatlas_db:/var/lib/postgresql/data \
+  --health-cmd="pg_isready -U postgres -d InterviewAtlas" \
+  --health-interval=5s \
+  --health-timeout=3s \
+  --health-retries=20 \
+  postgres:16-alpine

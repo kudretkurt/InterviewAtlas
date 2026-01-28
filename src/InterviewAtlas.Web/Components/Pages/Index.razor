@@ -4,9 +4,11 @@
 @* App entry. Always send user to login first. After login we navigate to /dashboard. *@
 
 @code {
+
     protected override void OnInitialized()
     {
-        Nav.NavigateTo("/login", forceLoad: true);
+        Nav.NavigateTo("/login", true);
     }
+
 }
 
