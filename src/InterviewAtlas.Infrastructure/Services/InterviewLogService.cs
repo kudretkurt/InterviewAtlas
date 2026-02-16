@@ -41,7 +41,6 @@ internal sealed class InterviewLogService : IInterviewLogService
                 InterviewLogId = log.Id,
                 QuestionText = q.QuestionText,
                 Category = q.Category,
-                Difficulty = q.Difficulty,
                 Notes = q.Notes,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = userId
@@ -70,7 +69,7 @@ internal sealed class InterviewLogService : IInterviewLogService
                 l.IsInterviewerAnonymous,
                 l.Questions
                     .OrderBy(q => q.Id)
-                    .Select(q => new InterviewQuestionDto(q.Id, q.QuestionText, q.Category, q.Difficulty, q.Notes))
+                    .Select(q => new InterviewQuestionDto(q.Id, q.QuestionText, q.Category, q.Notes))
                     .ToList()))
             .SingleOrDefaultAsync(ct);
     }
@@ -104,7 +103,6 @@ internal sealed class InterviewLogService : IInterviewLogService
 
                 existing.QuestionText = q.QuestionText;
                 existing.Category = q.Category;
-                existing.Difficulty = q.Difficulty;
                 existing.Notes = q.Notes;
                 existing.UpdatedAt = DateTime.UtcNow;
                 existing.UpdatedBy = userId;
@@ -119,7 +117,6 @@ internal sealed class InterviewLogService : IInterviewLogService
                 InterviewLogId = log.Id,
                 QuestionText = q.QuestionText,
                 Category = q.Category,
-                Difficulty = q.Difficulty,
                 Notes = q.Notes,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = userId

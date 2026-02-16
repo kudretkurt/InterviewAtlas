@@ -6,7 +6,6 @@ public sealed record InterviewQuestionDto(
     Guid Id,
     string QuestionText,
     QuestionCategory Category,
-    QuestionDifficulty? Difficulty,
     string? Notes);
 
 public sealed record InterviewLogDetailDto(
@@ -26,7 +25,6 @@ public sealed record CreateInterviewQuestionRequest(
     Guid? Id,
     string QuestionText,
     QuestionCategory Category,
-    QuestionDifficulty? Difficulty,
     string? Notes);
 
 public sealed record CreateInterviewLogRequest(

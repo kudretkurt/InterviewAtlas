@@ -3,6 +3,8 @@
 @using InterviewAtlas.Web.Api
 @inherits LayoutComponentBase
 @inject AuthState Auth
+@inject ApiClient Api
+@inject NavigationManager Nav
 
 <div class="page">
     @if (Auth.IsAuthenticated)
@@ -14,7 +16,10 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            @if (Auth.IsAuthenticated)
+            {
+                <button type="button" class="btn btn-link" @onclick="OnLogoutAsync">Logout</button>
+            }
         </div>
 
         <article class="content px-4">
@@ -39,6 +44,23 @@
     private void OnAuthStateChanged()
     {
         InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnLogoutAsync()
+    {
+        try
+        {
+            await Api.LogoutAsync();
+        }
+        catch
+        {
+            // Best-effort: even if API logout fails, clear local UI state and redirect to login.
+        }
+        finally
+        {
+            Auth.MarkLoggedOut();
+            Nav.NavigateTo("/login", true);
+        }
     }
 
     public void Dispose()

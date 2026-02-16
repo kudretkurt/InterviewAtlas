@@ -36,6 +36,15 @@
     private string? Error { get; set; }
     private string? Status { get; set; }
 
+    protected override void OnInitialized()
+    {
+        // If user is already authenticated, don't let them stay on the login screen.
+        if (Auth.IsAuthenticated)
+        {
+            Nav.NavigateTo("/dashboard", true);
+        }
+    }
+
     private async Task OnLoginAsync()
     {
         Logger.LogInformation("Login button clicked. Email={Email}", Email);

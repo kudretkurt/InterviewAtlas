@@ -13,7 +13,6 @@ public sealed class InterviewQuestion : AuditableEntity
     public string QuestionText { get; set; } = string.Empty;
 
     public QuestionCategory Category { get; set; }
-    public QuestionDifficulty? Difficulty { get; set; }
 
     public string? Notes { get; set; }
 }

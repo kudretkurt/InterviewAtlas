@@ -59,6 +59,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", true);
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
 app.Use(async (ctx, next) =>
@@ -68,7 +69,6 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 app.UseAntiforgery();

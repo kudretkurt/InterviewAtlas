@@ -25,7 +25,6 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
             modelBuilder.Entity("InterviewAtlas.Domain.Entities.Client", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
@@ -61,7 +60,6 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
             modelBuilder.Entity("InterviewAtlas.Domain.Entities.ClientUnit", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("ClientId")
@@ -96,7 +94,6 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
             modelBuilder.Entity("InterviewAtlas.Domain.Entities.InterviewLog", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<int>("CandidateLevel")
@@ -153,7 +150,6 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
             modelBuilder.Entity("InterviewAtlas.Domain.Entities.InterviewQuestion", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<int>("Category")
@@ -164,9 +160,6 @@ namespace InterviewAtlas.Infrastructure.Data.Migrations
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
-
-                    b.Property<int?>("Difficulty")
-                        .HasColumnType("integer");
 
                     b.Property<Guid>("InterviewLogId")
                         .HasColumnType("uuid");

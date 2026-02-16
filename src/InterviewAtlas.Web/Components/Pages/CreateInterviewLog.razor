@@ -78,20 +78,10 @@
                 <input class="form-control" @bind="q.QuestionText"/>
             </div>
             <div class="row">
-                <div class="col-md-6 mb-2">
+                <div class="col-md-12 mb-2">
                     <label class="form-label">Category</label>
                     <select class="form-select" @bind="q.Category">
                         @foreach (var v in Enum.GetValues<QuestionCategory>())
-                        {
-                            <option value="@v">@v</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-6 mb-2">
-                    <label class="form-label">Difficulty</label>
-                    <select class="form-select" @bind="q.Difficulty">
-                        <option value="">(none)</option>
-                        @foreach (var v in Enum.GetValues<QuestionDifficulty>())
                         {
                             <option value="@v">@v</option>
                         }
@@ -155,7 +145,6 @@
     {
         public string QuestionText { get; set; } = "";
         public QuestionCategory Category { get; set; } = QuestionCategory.Coding;
-        public QuestionDifficulty? Difficulty { get; set; }
         public string? Notes { get; set; }
     }
 
@@ -218,7 +207,7 @@
 
         var questions = Questions
             .Where(q => !string.IsNullOrWhiteSpace(q.QuestionText))
-            .Select(q => new CreateInterviewQuestionRequest(null, q.QuestionText, q.Category, q.Difficulty, q.Notes))
+            .Select(q => new CreateInterviewQuestionRequest(null, q.QuestionText, q.Category, q.Notes))
             .ToList();
 
         var req = new CreateInterviewLogRequest(

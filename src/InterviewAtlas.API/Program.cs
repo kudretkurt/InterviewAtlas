@@ -43,7 +43,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// In docker-compose we typically run HTTP inside the network.
+// Avoid redirecting login/auth endpoints to https:// (there's no TLS termination here).
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
