@@ -1,0 +1,116 @@
+@page "/admin/roles"
+@using InterviewAtlas.Application.IdentityAdmin
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<Guard/>
+
+<h1>Role Management</h1>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Create Role</h5>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <input class="form-control" placeholder="Role name" @bind="NewRoleName"/>
+            </div>
+            <div class="col-md-auto">
+                <button class="btn btn-primary" @onclick="CreateRoleAsync" disabled="@IsBusy">Create</button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Error))
+        {
+            <div class="alert alert-danger mt-3">@Error</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Status))
+        {
+            <div class="alert alert-success mt-3">@Status</div>
+        }
+    </div>
+</div>
+
+@if (RoleItems is null)
+{
+    <p>Loading roles...</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>Role Name</th>
+            <th>Role Id</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var role in RoleItems)
+        {
+            <tr>
+                <td>@role.Name</td>
+                <td>@role.Id</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<IdentityRoleDto>? RoleItems;
+    private string NewRoleName { get; set; } = string.Empty;
+    private bool IsBusy { get; set; }
+    private string? Error { get; set; }
+    private string? Status { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRolesAsync();
+    }
+
+    private async Task LoadRolesAsync()
+    {
+        try
+        {
+            RoleItems = await Api.GetIdentityRolesAsync() ?? Array.Empty<IdentityRoleDto>();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+    }
+
+    private async Task CreateRoleAsync()
+    {
+        IsBusy = true;
+        Error = null;
+        Status = null;
+
+        try
+        {
+            var created = await Api.CreateIdentityRoleAsync(new CreateRoleRequest(NewRoleName));
+            if (created is null)
+            {
+                Error = "Role could not be created.";
+                return;
+            }
+
+            NewRoleName = string.Empty;
+            Status = $"Role '{created.Name}' created.";
+            await LoadRolesAsync();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}

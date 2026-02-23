@@ -1,0 +1,172 @@
+@page "/admin/user-roles"
+@using InterviewAtlas.Application.IdentityAdmin
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<Guard/>
+
+<h1>User Role Assignment</h1>
+
+@if (Users is null || Roles is null)
+{
+    <p>Loading users and roles...</p>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">User</label>
+        <select class="form-select" @onchange="OnUserChanged">
+            <option value="">Select a user</option>
+            @foreach (var user in Users)
+            {
+                <option value="@user.Id" selected="@(user.Id == SelectedUserId)">@DisplayUser(user)</option>
+            }
+        </select>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(SelectedUserId))
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Roles for selected user</h5>
+
+                @if (Roles.Count == 0)
+                {
+                    <p>No roles defined yet.</p>
+                }
+                else
+                {
+                    @foreach (var role in Roles)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="role-@role.Id"
+                                   checked="@SelectedRoleNames.Contains(role.Name, StringComparer.OrdinalIgnoreCase)"
+                                   @onchange="(e) => ToggleRole(role.Name, e.Value as bool?)"/>
+                            <label class="form-check-label" for="role-@role.Id">@role.Name</label>
+                        </div>
+                    }
+                }
+
+                <button class="btn btn-primary mt-3" @onclick="SaveRolesAsync" disabled="@IsBusy">Save Roles</button>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="alert alert-danger">@Error</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Status))
+    {
+        <div class="alert alert-success">@Status</div>
+    }
+}
+
+@code {
+    private IReadOnlyList<IdentityUserDto>? Users;
+    private IReadOnlyList<IdentityRoleDto>? Roles;
+    private string? SelectedUserId;
+    private HashSet<string> SelectedRoleNames { get; } = new(StringComparer.OrdinalIgnoreCase);
+    private bool IsBusy { get; set; }
+    private string? Error { get; set; }
+    private string? Status { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLookupsAsync();
+    }
+
+    private async Task LoadLookupsAsync()
+    {
+        try
+        {
+            Users = await Api.GetIdentityUsersAsync() ?? Array.Empty<IdentityUserDto>();
+            Roles = await Api.GetIdentityRolesAsync() ?? Array.Empty<IdentityRoleDto>();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+    }
+
+    private async Task OnUserChanged(ChangeEventArgs e)
+    {
+        SelectedUserId = e.Value?.ToString();
+        Error = null;
+        Status = null;
+        SelectedRoleNames.Clear();
+
+        if (string.IsNullOrWhiteSpace(SelectedUserId))
+            return;
+
+        try
+        {
+            var assignment = await Api.GetUserRoleAssignmentAsync(SelectedUserId);
+            if (assignment is null) return;
+
+            foreach (var role in assignment.Roles)
+                SelectedRoleNames.Add(role);
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private void ToggleRole(string roleName, bool? isChecked)
+    {
+        if (isChecked == true)
+            SelectedRoleNames.Add(roleName);
+        else
+            SelectedRoleNames.Remove(roleName);
+    }
+
+    private async Task SaveRolesAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedUserId))
+            return;
+
+        IsBusy = true;
+        Error = null;
+        Status = null;
+
+        try
+        {
+            var ok = await Api.UpdateUserRolesAsync(SelectedUserId,
+                new UpdateUserRolesRequest(SelectedRoleNames.ToArray()));
+
+            if (!ok)
+            {
+                Error = "User roles could not be updated.";
+                return;
+            }
+
+            Status = "Roles updated.";
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private static string DisplayUser(IdentityUserDto user)
+    {
+        if (!string.IsNullOrWhiteSpace(user.Email)) return user.Email;
+        if (!string.IsNullOrWhiteSpace(user.UserName)) return user.UserName;
+        return user.Id;
+    }
+}

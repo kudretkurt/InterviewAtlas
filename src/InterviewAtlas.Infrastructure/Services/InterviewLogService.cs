@@ -74,7 +74,7 @@ internal sealed class InterviewLogService : IInterviewLogService
             .SingleOrDefaultAsync(ct);
     }
 
-    public async Task<bool> UpdateAsync(Guid id, UpdateInterviewLogRequest request, string userId, bool isAdmin,
+    public async Task<bool> UpdateAsync(Guid id, UpdateInterviewLogRequest request, string userId,
         CancellationToken ct = default)
     {
         var log = await _db.InterviewLogs
@@ -82,7 +82,6 @@ internal sealed class InterviewLogService : IInterviewLogService
             .FirstOrDefaultAsync(l => l.Id == id, ct);
 
         if (log is null) return false;
-        if (!isAdmin && !string.Equals(log.CreatedByUserId, userId, StringComparison.Ordinal)) return false;
 
         log.ClientId = request.ClientId;
         log.ClientUnitId = request.ClientUnitId;
@@ -99,7 +98,21 @@ internal sealed class InterviewLogService : IInterviewLogService
         {
             if (q.Id.HasValue)
             {
-                var existing = log.Questions.Single(t => t.Id == q.Id);
+                var existing = log.Questions.SingleOrDefault(t => t.Id == q.Id);
+                if (existing is null)
+                {
+                    log.Questions.Add(new InterviewQuestion
+                    {
+                        Id = Guid.NewGuid(),
+                        InterviewLogId = log.Id,
+                        QuestionText = q.QuestionText,
+                        Category = q.Category,
+                        Notes = q.Notes,
+                        CreatedAt = DateTime.UtcNow,
+                        CreatedBy = userId
+                    });
+                    continue;
+                }
 
                 existing.QuestionText = q.QuestionText;
                 existing.Category = q.Category;
@@ -127,11 +140,10 @@ internal sealed class InterviewLogService : IInterviewLogService
         return true;
     }
 
-    public async Task<bool> DeleteAsync(Guid id, string userId, bool isAdmin, CancellationToken ct = default)
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var log = await _db.InterviewLogs.SingleOrDefaultAsync(l => l.Id == id, ct);
         if (log is null) return false;
-        if (!isAdmin && !string.Equals(log.CreatedByUserId, userId, StringComparison.Ordinal)) return false;
 
         _db.InterviewLogs.Remove(log);
         await _db.SaveChangesAsync(ct);

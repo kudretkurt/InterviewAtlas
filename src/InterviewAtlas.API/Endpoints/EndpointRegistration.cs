@@ -7,6 +7,7 @@ public static class EndpointRegistration
         app.MapClientEndpoints();
         app.MapClientUnitEndpoints();
         app.MapInterviewLogEndpoints();
+        app.MapIdentityAdminEndpoints();
         return app;
     }
 }

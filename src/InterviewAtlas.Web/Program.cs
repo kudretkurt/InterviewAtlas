@@ -5,6 +5,7 @@ using InterviewAtlas.Web.Diagnostics;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
+using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +40,7 @@ builder.Services.AddHttpClient<ApiClient>((sp, http) =>
     });
 
 builder.Services.AddScoped<AuthState>();
+builder.Services.AddMudServices();
 
 // Blazor Server circuit diagnostics (helps debug why onclick doesn't reach server)
 builder.Services.AddSingleton<CircuitHandler, BlazorCircuitLogger>();

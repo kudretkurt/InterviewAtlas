@@ -61,6 +61,13 @@ else
     {
         try
         {
+            var isAdmin = await Api.IsCurrentUserAdminAsync();
+            if (!isAdmin)
+            {
+                Nav.NavigateTo("/unauthorized", true);
+                return;
+            }
+
             Clients = await Api.GetClientsAsync();
             SelectedClientId = ClientId;
         }
@@ -116,4 +123,3 @@ else
     }
 
 }
-

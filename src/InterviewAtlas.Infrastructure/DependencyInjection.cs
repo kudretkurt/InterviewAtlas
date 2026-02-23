@@ -1,5 +1,6 @@
 ﻿using InterviewAtlas.Application.Clients;
 using InterviewAtlas.Application.ClientUnits;
+using InterviewAtlas.Application.IdentityAdmin;
 using InterviewAtlas.Application.InterviewLogs;
 using InterviewAtlas.Infrastructure.Data;
 using InterviewAtlas.Infrastructure.Services;
@@ -35,7 +36,8 @@ public static class DependencyInjection
         services
             .AddScoped<IClientService, ClientService>()
             .AddScoped<IClientUnitService, ClientUnitService>()
-            .AddScoped<IInterviewLogService, InterviewLogService>();
+            .AddScoped<IInterviewLogService, InterviewLogService>()
+            .AddScoped<IIdentityAdminService, IdentityAdminService>();
 
         return services;
     }
