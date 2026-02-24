@@ -1,6 +1,12 @@
 # Azure Deployment Guide
 
-This document covers deploying InterviewAtlas to Azure using GitHub Actions CI/CD.
+This document covers a legacy Azure Container Instances (ACI) approach.
+
+For the current Azure Container Apps deployment flow (recommended), use:
+
+- `deploy/azure/container-apps/README.md`
+- `deploy/azure/container-apps/scripts/step-01-bootstrap.sh` ... `step-08-smoke-test.sh`
+- `.github/workflows/deploy-azure-container-apps.yml`
 
 ## Architecture Overview
 
