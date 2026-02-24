@@ -2,6 +2,7 @@
 using InterviewAtlas.Application.Clients;
 using InterviewAtlas.Application.ClientUnits;
 using InterviewAtlas.Application.Common;
+using InterviewAtlas.Application.IdentityAdmin;
 using InterviewAtlas.Application.InterviewLogs;
 
 namespace InterviewAtlas.Web.Api;
@@ -162,5 +163,72 @@ public sealed class ApiClient
         var resp = await _http.DeleteAsync($"/api/interview-logs/{id}", ct);
         ThrowIfUnauthorized(resp);
         return resp.IsSuccessStatusCode;
+    }
+
+    // Identity Admin
+    public Task<IReadOnlyList<IdentityRoleDto>?> GetIdentityRolesAsync(CancellationToken ct = default)
+    {
+        return GetJsonOrUnauthorizedAsync<IReadOnlyList<IdentityRoleDto>>("/api/admin/identity/roles", ct);
+    }
+
+    public async Task<IdentityRoleDto?> CreateIdentityRoleAsync(CreateRoleRequest request, CancellationToken ct = default)
+    {
+        var resp = await _http.PostAsJsonAsync("/api/admin/identity/roles", request, ct);
+        ThrowIfUnauthorized(resp);
+        if (!resp.IsSuccessStatusCode) return null;
+        return await resp.Content.ReadFromJsonAsync<IdentityRoleDto>(ct);
+    }
+
+    public Task<IReadOnlyList<IdentityUserDto>?> GetIdentityUsersAsync(CancellationToken ct = default)
+    {
+        return GetJsonOrUnauthorizedAsync<IReadOnlyList<IdentityUserDto>>("/api/admin/identity/users", ct);
+    }
+
+    public Task<UserRoleAssignmentDto?> GetUserRoleAssignmentAsync(string userId, CancellationToken ct = default)
+    {
+        return GetJsonOrUnauthorizedAsync<UserRoleAssignmentDto>($"/api/admin/identity/users/{userId}", ct);
+    }
+
+    public async Task<bool> UpdateUserRolesAsync(string userId, UpdateUserRolesRequest request,
+        CancellationToken ct = default)
+    {
+        var resp = await _http.PutAsJsonAsync($"/api/admin/identity/users/{userId}/roles", request, ct);
+        ThrowIfUnauthorized(resp);
+        return resp.IsSuccessStatusCode;
+    }
+
+    public Task<IReadOnlyList<RoleClaimDto>?> GetRoleClaimsAsync(string roleId, CancellationToken ct = default)
+    {
+        return GetJsonOrUnauthorizedAsync<IReadOnlyList<RoleClaimDto>>($"/api/admin/identity/roles/{roleId}/claims",
+            ct);
+    }
+
+    public async Task<RoleClaimDto?> AddRoleClaimAsync(string roleId, CreateRoleClaimRequest request,
+        CancellationToken ct = default)
+    {
+        var resp = await _http.PostAsJsonAsync($"/api/admin/identity/roles/{roleId}/claims", request, ct);
+        ThrowIfUnauthorized(resp);
+        if (!resp.IsSuccessStatusCode) return null;
+        return await resp.Content.ReadFromJsonAsync<RoleClaimDto>(ct);
+    }
+
+    public async Task<bool> DeleteRoleClaimAsync(string roleId, int claimId, CancellationToken ct = default)
+    {
+        var resp = await _http.DeleteAsync($"/api/admin/identity/roles/{roleId}/claims/{claimId}", ct);
+        ThrowIfUnauthorized(resp);
+        return resp.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> IsCurrentUserAdminAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await GetIdentityRolesAsync(ct);
+            return true;
+        }
+        catch (UnauthorizedException)
+        {
+            return false;
+        }
     }
 }

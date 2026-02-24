@@ -17,30 +17,36 @@ else
 {
     <div class="d-flex justify-content-between align-items-center">
         <h2>@Client.Name</h2>
-        <button class="btn btn-outline-secondary" @onclick="OpenEditClient">Edit</button>
+        @if (IsAdmin)
+        {
+            <button class="btn btn-outline-secondary" @onclick="OpenEditClient">Edit</button>
+        }
     </div>
 
     <p>@Client.Description</p>
 
     <h3>Client Units</h3>
 
-    <div class="border rounded p-3 mb-3">
-        <h4>Create Unit</h4>
-        <div class="mb-2">
-            <label class="form-label">Team Name</label>
-            <input class="form-control" @bind="NewTeamName"/>
-        </div>
-        <div class="mb-2">
-            <label class="form-label">Position Name</label>
-            <input class="form-control" @bind="NewPositionName"/>
-        </div>
+    @if (IsAdmin)
+    {
+        <div class="border rounded p-3 mb-3">
+            <h4>Create Unit</h4>
+            <div class="mb-2">
+                <label class="form-label">Team Name</label>
+                <input class="form-control" @bind="NewTeamName"/>
+            </div>
+            <div class="mb-2">
+                <label class="form-label">Position Name</label>
+                <input class="form-control" @bind="NewPositionName"/>
+            </div>
 
-        <button class="btn btn-primary" @onclick="CreateUnitAsync" disabled="@IsCreatingUnit">Create</button>
-        @if (!string.IsNullOrWhiteSpace(UnitError))
-        {
-            <div class="alert alert-danger mt-2">@UnitError</div>
-        }
-    </div>
+            <button class="btn btn-primary" @onclick="CreateUnitAsync" disabled="@IsCreatingUnit">Create</button>
+            @if (!string.IsNullOrWhiteSpace(UnitError))
+            {
+                <div class="alert alert-danger mt-2">@UnitError</div>
+            }
+        </div>
+    }
 
     @if (Units is null)
     {
@@ -63,7 +69,10 @@ else
                     <td>@u.TeamName</td>
                     <td>@u.PositionName</td>
                     <td>
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUnit(u.Id)">Edit</button>
+                        @if (IsAdmin)
+                        {
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUnit(u.Id)">Edit</button>
+                        }
                     </td>
                 </tr>
             }
@@ -118,6 +127,7 @@ else
     private ClientDetailDto? Client { get; set; }
     private IReadOnlyList<ClientUnitListItemDto>? Units { get; set; }
     private PagedResult<InterviewLogSearchItemDto>? RecentLogs { get; set; }
+    private bool IsAdmin;
 
     private string? NewTeamName { get; set; }
     private string? NewPositionName { get; set; }
@@ -126,6 +136,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        IsAdmin = await Api.IsCurrentUserAdminAsync();
         Client = await Api.GetClientAsync(ClientId);
         Units = await Api.GetUnitsAsync(ClientId);
         RecentLogs = await Api.SearchInterviewLogsAsync(new InterviewLogSearchRequest(

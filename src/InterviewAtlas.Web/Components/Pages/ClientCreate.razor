@@ -39,6 +39,13 @@
     private bool IsBusy;
     private string? Error;
 
+    protected override async Task OnInitializedAsync()
+    {
+        var isAdmin = await Api.IsCurrentUserAdminAsync();
+        if (!isAdmin)
+            Nav.NavigateTo("/unauthorized", true);
+    }
+
     private async Task SaveAsync()
     {
         Error = null;

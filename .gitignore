@@ -47,3 +47,7 @@ Desktop.ini
 # Coverage
 coverage/
 coverage.*
+
+# Local deployment env files
+deploy/azure/container-apps/.env
+deploy/azure/container-apps/.outputs.env

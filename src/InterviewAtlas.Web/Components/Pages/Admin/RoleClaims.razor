@@ -1,0 +1,220 @@
+@page "/admin/role-claims"
+@using InterviewAtlas.Application.IdentityAdmin
+@using InterviewAtlas.Web.Api
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<Guard/>
+
+<h1>Role Claim Management</h1>
+
+@if (Roles is null)
+{
+    <p>Loading roles...</p>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">Role</label>
+        <select class="form-select" @onchange="OnRoleChanged">
+            <option value="">Select a role</option>
+            @foreach (var role in Roles)
+            {
+                <option value="@role.Id" selected="@(role.Id == SelectedRoleId)">@role.Name</option>
+            }
+        </select>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(SelectedRoleId))
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Add Claim</h5>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <input class="form-control" placeholder="Claim type" @bind="ClaimType"/>
+                    </div>
+                    <div class="col-md-4">
+                        <input class="form-control" placeholder="Claim value" @bind="ClaimValue"/>
+                    </div>
+                    <div class="col-md-auto">
+                        <button class="btn btn-primary" @onclick="AddClaimAsync" disabled="@IsBusy">Add Claim</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (Claims is null)
+        {
+            <p>Loading claims...</p>
+        }
+        else if (Claims.Count == 0)
+        {
+            <p>No claims found for this role.</p>
+        }
+        else
+        {
+            <table class="table table-striped">
+                <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Value</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var claim in Claims)
+                {
+                    <tr>
+                        <td>@claim.ClaimType</td>
+                        <td>@claim.ClaimValue</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-danger"
+                                    @onclick="() => DeleteClaimAsync(claim.Id)">Delete</button>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="alert alert-danger">@Error</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Status))
+    {
+        <div class="alert alert-success">@Status</div>
+    }
+}
+
+@code {
+    private IReadOnlyList<IdentityRoleDto>? Roles;
+    private IReadOnlyList<RoleClaimDto>? Claims;
+    private string? SelectedRoleId;
+    private string ClaimType { get; set; } = string.Empty;
+    private string ClaimValue { get; set; } = string.Empty;
+    private bool IsBusy { get; set; }
+    private string? Error { get; set; }
+    private string? Status { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRolesAsync();
+    }
+
+    private async Task LoadRolesAsync()
+    {
+        try
+        {
+            Roles = await Api.GetIdentityRolesAsync() ?? Array.Empty<IdentityRoleDto>();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+    }
+
+    private async Task OnRoleChanged(ChangeEventArgs e)
+    {
+        SelectedRoleId = e.Value?.ToString();
+        Claims = null;
+        Error = null;
+        Status = null;
+
+        if (string.IsNullOrWhiteSpace(SelectedRoleId))
+            return;
+
+        await LoadClaimsAsync();
+    }
+
+    private async Task LoadClaimsAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedRoleId))
+            return;
+
+        try
+        {
+            Claims = await Api.GetRoleClaimsAsync(SelectedRoleId) ?? Array.Empty<RoleClaimDto>();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    private async Task AddClaimAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedRoleId))
+            return;
+
+        IsBusy = true;
+        Error = null;
+        Status = null;
+
+        try
+        {
+            var created = await Api.AddRoleClaimAsync(SelectedRoleId,
+                new CreateRoleClaimRequest(ClaimType, ClaimValue));
+
+            if (created is null)
+            {
+                Error = "Claim could not be created.";
+                return;
+            }
+
+            ClaimType = string.Empty;
+            ClaimValue = string.Empty;
+            Status = "Claim created.";
+            await LoadClaimsAsync();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task DeleteClaimAsync(int claimId)
+    {
+        if (string.IsNullOrWhiteSpace(SelectedRoleId))
+            return;
+
+        Error = null;
+        Status = null;
+
+        try
+        {
+            var ok = await Api.DeleteRoleClaimAsync(SelectedRoleId, claimId);
+            if (!ok)
+            {
+                Error = "Claim could not be deleted.";
+                return;
+            }
+
+            Status = "Claim deleted.";
+            await LoadClaimsAsync();
+        }
+        catch (UnauthorizedException)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+}

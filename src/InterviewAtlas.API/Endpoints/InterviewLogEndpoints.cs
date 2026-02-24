@@ -40,23 +40,17 @@ public static class InterviewLogEndpoints
             var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
 
-            var isAdmin = http.User.IsInRole("Admin");
-            var ok = await service.UpdateAsync(id, request, userId, isAdmin, ct);
-            return ok ? Results.NoContent() : Results.Forbid();
+            var ok = await service.UpdateAsync(id, request, userId, ct);
+            return ok ? Results.NoContent() : Results.NotFound();
         });
 
         app.MapDelete("/api/interview-logs/{id:guid}", [Authorize] async (
             Guid id,
             IInterviewLogService service,
-            HttpContext http,
             CancellationToken ct) =>
         {
-            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
-
-            var isAdmin = http.User.IsInRole("Admin");
-            var ok = await service.DeleteAsync(id, userId, isAdmin, ct);
-            return ok ? Results.NoContent() : Results.Forbid();
+            var ok = await service.DeleteAsync(id, ct);
+            return ok ? Results.NoContent() : Results.NotFound();
         });
 
         app.MapGet("/api/interview-logs/search", [Authorize] async (

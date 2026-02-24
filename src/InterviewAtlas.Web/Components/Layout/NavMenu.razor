@@ -1,70 +1,47 @@
-﻿@using InterviewAtlas.Web.Api
+@using InterviewAtlas.Web.Api
+@implements IDisposable
 @inject AuthState Auth
 @inject NavigationManager Nav
+@inject ApiClient Api
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">InterviewAtlas</a>
-    </div>
-</div>
+<MudNavMenu Bordered="true" Rounded="true" Dense="false" Class="atlas-navmenu">
+    <MudNavLink Href="/dashboard" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SpaceDashboard">Dashboard</MudNavLink>
+    <MudNavLink Href="/clients" Icon="@Icons.Material.Filled.Groups">Clients</MudNavLink>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler"/>
+    @if (IsAdmin)
+    {
+        <MudNavLink Href="/clients/create" Icon="@Icons.Material.Filled.PersonAddAlt1">Create Client</MudNavLink>
+        <MudNavLink Href="/units/create" Icon="@Icons.Material.Filled.AddBusiness">Create Client Unit</MudNavLink>
+    }
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="dashboard" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Dashboard
-            </NavLink>
-        </div>
+    <MudNavLink Href="/interview-logs/create" Icon="@Icons.Material.Filled.PostAdd">Create Log</MudNavLink>
+    <MudNavLink Href="/search" Icon="@Icons.Material.Filled.ManageSearch">Search</MudNavLink>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="clients">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Clients
-            </NavLink>
-        </div>
+    @if (IsAdmin)
+    {
+        <MudDivider Class="my-2"/>
+        <MudText Typo="Typo.caption" Class="px-3 pb-1 text-uppercase mud-secondary-text">Administration</MudText>
+        <MudNavLink Href="/admin/roles" Icon="@Icons.Material.Filled.AdminPanelSettings">Roles</MudNavLink>
+        <MudNavLink Href="/admin/user-roles" Icon="@Icons.Material.Filled.SupervisorAccount">User Roles</MudNavLink>
+        <MudNavLink Href="/admin/role-claims" Icon="@Icons.Material.Filled.Key">Role Claims</MudNavLink>
+    }
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="clients/create">
-                <span class="bi bi-person-plus-fill-nav-menu" aria-hidden="true"></span> Create Client
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="units/create">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Create Client Unit
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="interview-logs/create">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Create Log
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="search">
-                <span class="bi bi-search" aria-hidden="true"></span> Search
-            </NavLink>
-        </div>
-
-        @if (!Auth.IsAuthenticated)
-        {
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="login">
-                    <span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> Login
-                </NavLink>
-            </div>
-        }
-
-        @* 'Yetkiniz yok' sayfası menüde görünmemeli; sadece otomatik yönlendirme ile açılır. *@
-    </nav>
-</div>
+    @if (!Auth.IsAuthenticated)
+    {
+        <MudNavLink Href="/login" Icon="@Icons.Material.Filled.Login">Login</MudNavLink>
+    }
+</MudNavMenu>
 
 @code {
-    protected override void OnParametersSet()
+    private bool IsAdmin { get; set; }
+
+    protected override void OnInitialized()
     {
-        // If user is authenticated and somehow navigates to /login, push them back.
+        Auth.StateChanged += OnAuthStateChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
         if (Auth.IsAuthenticated)
         {
             var rel = Nav.ToBaseRelativePath(Nav.Uri);
@@ -73,5 +50,39 @@
                 Nav.NavigateTo("/dashboard", true);
             }
         }
+
+        await RefreshAdminVisibilityAsync();
+    }
+
+    private void OnAuthStateChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await RefreshAdminVisibilityAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task RefreshAdminVisibilityAsync()
+    {
+        if (!Auth.IsAuthenticated)
+        {
+            IsAdmin = false;
+            return;
+        }
+
+        try
+        {
+            IsAdmin = await Api.IsCurrentUserAdminAsync();
+        }
+        catch (Exception)
+        {
+            IsAdmin = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Auth.StateChanged -= OnAuthStateChanged;
     }
 }

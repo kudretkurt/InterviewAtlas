@@ -4,6 +4,8 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
+<Guard/>
+
 <h1>Edit Client</h1>
 
 @if (Client is null)
@@ -49,6 +51,13 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        var isAdmin = await Api.IsCurrentUserAdminAsync();
+        if (!isAdmin)
+        {
+            Nav.NavigateTo("/unauthorized", true);
+            return;
+        }
+
         Client = await Api.GetClientAsync(ClientId);
         if (Client is not null)
         {
